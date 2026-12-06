@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14324a">
+<title>Söz Çarxı</title>
+<style>
+:root{
+  --ink:#1d2a3a;
+  --ink-soft:#52627a;
+  --card:rgba(255,255,255,.16);
+  --card-edge:rgba(255,255,255,.35);
+  --tile:#fff7e6;
+  --tile-edge:#e8b866;
+  --tile-ink:#3a2a10;
+  --accent:#ff8a3d;
+  --accent-2:#ffc247;
+  --good:#37c98b;
+  --bad:#ef5b5b;
+  --wheel:#fffdf8;
+  --sky1:#1c4e80; --sky2:#4aa3d8; --sky3:#ffd9a0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  font-family:"Segoe UI","SF Pro Rounded","Trebuchet MS",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  color:#fff;overflow:hidden;
+  background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 55%,var(--sky3) 100%);
+  transition:background 1s;
+  user-select:none;-webkit-user-select:none;
+  overscroll-behavior:none;
+}
+/* ---------- fon dekorasiyası ---------- */
+.scene{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.sun{position:absolute;width:26vmin;height:26vmin;border-radius:50%;right:10%;top:12%;
+  background:radial-gradient(circle,#fff6d6 0%,#ffe08a 45%,rgba(255,224,138,0) 72%);opacity:.9;filter:blur(1px)}
+.hill{position:absolute;left:-10%;right:-10%;bottom:0;height:34%;
+  background:var(--hill1,#17405f);clip-path:polygon(0 60%,12% 38%,26% 55%,41% 22%,58% 52%,72% 30%,88% 56%,100% 40%,100% 100%,0 100%);opacity:.75}
+.hill.h2{height:24%;background:var(--hill2,#0f2f48);clip-path:polygon(0 55%,18% 30%,34% 60%,52% 28%,70% 58%,86% 34%,100% 52%,100% 100%,0 100%);opacity:.9}
+.cloud{position:absolute;height:5vmin;width:16vmin;border-radius:5vmin;background:rgba(255,255,255,.35);filter:blur(1px);animation:drift 60s linear infinite}
+.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud::before{width:7vmin;height:7vmin;left:2vmin;top:-3.6vmin}
+.cloud::after{width:5vmin;height:5vmin;left:8vmin;top:-2.4vmin}
+.cloud.c1{top:20%;left:-20%}
+.cloud.c2{top:34%;left:-40%;animation-duration:90s;transform:scale(.7)}
+@keyframes drift{to{transform:translateX(160vw)}}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.9}}
+body.night .sun{background:radial-gradient(circle,#fffdf0 0%,#dfe8ff 40%,rgba(223,232,255,0) 70%)}
+body.night .star{opacity:.6}
+
+/* ---------- əsas düzən ---------- */
+#app{position:relative;z-index:1;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;
+  padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px}
+.pill{display:flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:rgba(10,25,45,.35);
+  border:1px solid var(--card-edge);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-size:15px;white-space:nowrap}
+.title{flex:1;min-width:0;text-align:center;line-height:1.15}
+.title b{display:block;font-size:17px;letter-spacing:.3px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.title small{display:block;font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.left{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.brand{display:block;width:78px;height:auto;border-radius:9px;border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none;-webkit-user-drag:none}
+.top{align-items:flex-start}
+.title{padding-top:3px}
+.iconbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--card-edge);background:rgba(10,25,45,.35);color:#fff;
+  font-size:18px;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.iconbtn:active{transform:scale(.94)}
+.coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc247 55%,#e59a14);
+  box-shadow:inset 0 0 0 2px #f0a81b,0 1px 2px rgba(0,0,0,.3);display:inline-block}
+
+.board{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 0}
+.grid{display:grid;gap:4px;position:relative}
+.cell{position:relative;border-radius:22%;perspective:300px}
+.cell .face{position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;font-weight:800;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+.cell .back{background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.45);box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.cell .front{background:linear-gradient(180deg,#fffaf0,var(--tile));border:2px solid var(--tile-edge);color:var(--tile-ink);
+  box-shadow:0 3px 0 #d79a3a,0 5px 8px rgba(0,0,0,.18);transform:rotateY(180deg)}
+.cell.on .back{transform:rotateY(-180deg)}
+.cell.on .front{transform:rotateY(0)}
+.cell.hint .front{background:linear-gradient(180deg,#e8fff4,#c9f5df);border-color:#5ed3a0;box-shadow:0 3px 0 #3fae80,0 5px 8px rgba(0,0,0,.18)}
+.cell.pulse .front{animation:pulse .5s ease}
+@keyframes pulse{40%{transform:scale(1.18)}}
+
+.preview{height:46px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.chip{display:inline-flex;gap:3px;padding:6px 14px;border-radius:999px;background:linear-gradient(180deg,#ffb25e,var(--accent));
+  box-shadow:0 3px 0 #d96a1c,0 6px 12px rgba(0,0,0,.25);font-weight:800;font-size:24px;letter-spacing:2px;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.25);transform-origin:center bottom}
+.chip.empty{display:none}
+.chip.bad{background:linear-gradient(180deg,#ff8383,var(--bad));box-shadow:0 3px 0 #b73737,0 6px 12px rgba(0,0,0,.25);animation:shake .4s}
+.chip.good{background:linear-gradient(180deg,#6ee7ae,var(--good));box-shadow:0 3px 0 #1f9a68,0 6px 12px rgba(0,0,0,.25)}
+.chip.info{background:linear-gradient(180deg,#7fb8ff,#4a8ff0);box-shadow:0 3px 0 #2b66c0,0 6px 12px rgba(0,0,0,.25);font-size:18px;letter-spacing:.3px}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+.dock{position:relative;display:flex;align-items:center;justify-content:center}
+.side{position:absolute;display:flex;flex-direction:column;gap:12px;align-items:center}
+.side.l{left:0;bottom:6px}.side.r{right:0;bottom:6px}
+.round{position:relative;width:54px;height:54px;border-radius:50%;border:0;color:#fff;font-size:24px;cursor:pointer;display:grid;place-items:center;
+  background:linear-gradient(180deg,#5db4ff,#2f7de0);box-shadow:0 4px 0 #1e56a8,0 8px 14px rgba(0,0,0,.25);transition:transform .08s}
+.round:active{transform:translateY(3px);box-shadow:0 1px 0 #1e56a8,0 3px 8px rgba(0,0,0,.25)}
+.round.gold{background:linear-gradient(180deg,#ffd35c,#f5a21a);box-shadow:0 4px 0 #b97408,0 8px 14px rgba(0,0,0,.25)}
+.round.gold:active{box-shadow:0 1px 0 #b97408,0 3px 8px rgba(0,0,0,.25)}
+.round .badge{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#ef5b5b;color:#fff;font-size:12px;
+  font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+.round .cost{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#fff;color:#7a4b00;font-size:11px;font-weight:800;
+  padding:1px 7px;border-radius:9px;display:flex;align-items:center;gap:3px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.round .cost i{width:10px;height:10px}
+.round .cost.coins{color:#7a4b00}
+.round:disabled{opacity:.55;cursor:default}
+
+.wheel{position:relative;border-radius:50%;background:var(--wheel);box-shadow:0 10px 30px rgba(0,0,0,.3),inset 0 0 0 6px rgba(255,255,255,.7),inset 0 0 0 7px rgba(0,0,0,.05);
+  touch-action:none;cursor:pointer}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wheel polyline{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.letter{position:absolute;left:0;top:0;display:grid;place-items:center;font-weight:800;color:var(--ink);border-radius:50%;
+  transition:transform .4s cubic-bezier(.3,1.3,.5,1),background .12s,color .12s;pointer-events:none}
+.letter span{transition:transform .12s}
+.letter.sel{background:var(--accent);color:#fff}
+.letter.sel span{transform:scale(1.12)}
+.shuf{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:50%;background:#eef2f7;color:#5b6b82;display:grid;place-items:center;
+  cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .25s}
+.shuf:active{transform:translate(-50%,-50%) scale(.9)}
+.shuf.spin{transform:translate(-50%,-50%) rotate(360deg)}
+.shuf svg{width:60%;height:60%;position:static;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- pəncərələr ---------- */
+.overlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(6,16,30,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:20px}
+.overlay.open{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.modal{width:min(380px,100%);background:linear-gradient(180deg,#fffdf8,#fff1d9);color:var(--ink);border-radius:26px;padding:26px 22px 22px;text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.45);border:3px solid #fff;animation:pop .4s cubic-bezier(.3,1.5,.5,1);max-height:88vh;overflow:auto;position:relative;z-index:2}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.modal h2{margin:0 0 6px;font-size:28px;color:#e8731a}
+.modal p{margin:6px 0 14px;color:var(--ink-soft);line-height:1.45}
+.reward{display:flex;justify-content:center;gap:10px;margin:10px 0 18px;flex-wrap:wrap}
+.reward .pill{background:#fff;color:#7a4b00;border:2px solid #ffd58a;backdrop-filter:none}
+.btn{display:inline-block;border:0;cursor:pointer;color:#fff;font-weight:800;font-size:18px;padding:13px 30px;border-radius:999px;
+  background:linear-gradient(180deg,#ffb25e,var(--accent));box-shadow:0 4px 0 #d96a1c,0 8px 14px rgba(0,0,0,.2)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #d96a1c}
+.btn.alt{background:linear-gradient(180deg,#e9eef5,#cfd8e6);color:#3d4c63;box-shadow:0 4px 0 #a3b0c4;font-size:15px;padding:10px 20px}
+.btn.alt:active{box-shadow:0 1px 0 #a3b0c4}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid rgba(0,0,0,.08);font-weight:600;text-align:left}
+.row:last-of-type{border-bottom:0}
+.sw{position:relative;width:50px;height:28px;border-radius:14px;background:#c4cedd;border:0;cursor:pointer;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw.on{background:var(--good)}.sw.on::after{transform:translateX(22px)}
+.words{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 18px}
+.words span{background:#fff;border:2px solid #ffd58a;border-radius:999px;padding:5px 12px;font-weight:800;color:#7a4b00;letter-spacing:1px}
+.stars{font-size:36px;letter-spacing:6px;margin-bottom:2px}
+.nickbox{text-align:left;margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.nickbox label{font-weight:700}
+.nickbox input{width:100%;font:inherit;font-weight:700;font-size:18px;padding:11px 14px;border-radius:14px;border:2px solid #ffd58a;background:#fff;color:var(--ink);
+  outline:none;user-select:text;-webkit-user-select:text}
+.nickbox input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,138,61,.25)}
+.nickbox small{min-height:16px;color:#2a9d6b;font-weight:600}
+.toast{position:fixed;left:50%;top:max(70px,calc(env(safe-area-inset-top) + 62px));transform:translate(-50%,-10px);z-index:30;background:rgba(10,25,45,.88);color:#fff;
+  padding:9px 18px;border-radius:999px;font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;max-width:92vw;text-overflow:ellipsis;overflow:hidden}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:1;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--rot))}}
+.flyer{position:fixed;z-index:15;pointer-events:none;font-weight:800;font-size:20px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5);animation:fly 1s ease-out forwards}
+@keyframes fly{to{transform:translateY(-60px);opacity:0}}
+@media (max-height:640px){.title small{display:none}.preview{height:38px}.chip{font-size:20px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div>
+  <div id="stars"></div>
+  <div class="hill"></div><div class="hill h2"></div>
+</div>
+
+<div id="app">
+  <div class="top">
+    <div class="left">
+      <div class="pill" title="Sikkələr"><span class="coin"></span><span id="coins">0</span></div>
+      <img class="brand" alt="By Kamran4334" src="data:image/webp;base64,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">
+    </div>
+    <div class="title"><b id="lvl">Səviyyə 1</b><small id="place"></small></div>
+    <button class="iconbtn" id="btnSet" aria-label="Ayarlar">⚙</button>
+  </div>
+
+  <div class="board" id="board"><div class="grid" id="grid"></div></div>
+
+  <div class="preview"><div class="chip empty" id="chip"></div></div>
+
+  <div class="dock" id="dock">
+    <div class="side l">
+      <button class="round" id="btnHint" aria-label="Kömək">💡<span class="cost" id="hintN">50</span></button>
+    </div>
+    <div class="wheel" id="wheel">
+      <svg id="trace"><polyline id="poly" points=""/></svg>
+      <button class="shuf" id="btnShuf" aria-label="Qarışdır">
+        <svg viewBox="0 0 24 24"><path d="M3 7h3.2c2 0 3.2 1 4.4 2.8l2.8 4.4c1.2 1.8 2.4 2.8 4.4 2.8H21"/><path d="M18 13.5l3 3.5-3 3.5"/><path d="M3 17h3.2c1.2 0 2.1-.4 2.9-1.2"/><path d="M13.4 8.6c.8-.8 1.7-1.6 3-1.6H21"/><path d="M18 3.5L21 7l-3 3.5"/></svg>
+      </button>
+    </div>
+    <div class="side r">
+      <button class="round gold" id="btnBonus" aria-label="Bonus sözlər">⭐<span class="badge" id="bonusN">0</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ovWin">
+  <div class="modal">
+    <div class="stars">⭐⭐⭐</div>
+    <h2 id="winTitle">Əla!</h2>
+    <p id="winText">Səviyyəni tamamladın.</p>
+    <div class="reward" id="winReward"></div>
+    <button class="btn" id="btnNext">Növbəti səviyyə</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovBonus">
+  <div class="modal">
+    <h2>Bonus sözlər</h2>
+    <p id="bonusText"></p>
+    <div class="words" id="bonusWords"></div>
+    <button class="btn alt" data-close>Bağla</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovSet">
+  <div class="modal">
+    <h2>Ayarlar</h2>
+    <div class="row"><span>🔊 Səs effektləri</span><button class="sw" id="swSound" aria-label="Səs"></button></div>
+    <div class="row"><span>📳 Vibrasiya</span><button class="sw" id="swVib" aria-label="Vibrasiya"></button></div>
+    <div class="nickbox">
+      <label for="nick">👤 Oyunçu adı</label>
+      <input id="nick" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Adını yaz">
+      <small id="nickMsg"></small>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+      <button class="btn alt" id="btnReset">Sıfırla</button>
+      <button class="btn" data-close style="font-size:16px;padding:10px 24px">Bağla</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   SÖZ ÇARXI — Azərbaycan dilində söz birləşdirmə oyunu
+   ============================================================ */
+const LEVELS = [{"l":"RMDƏ","w":[["MƏRD",2,0,"h"],["DƏM",0,0,"v"],["DƏR",0,0,"h"]],"b":[],"h":3,"x":4},{"l":"ƏSƏN","w":[["SƏNƏ",3,0,"h"],["NƏSƏ",0,1,"v"],["SƏN",1,0,"h"]],"b":[],"h":4,"x":4},{"l":"NAİM","w":[["İMAN",1,0,"h"],["İNAM",0,3,"v"],["MİN",0,0,"v"]],"b":[],"h":4,"x":4},{"l":"ADAM","w":[["ADAM",0,2,"v"],["DAM",3,0,"h"],["ADA",0,0,"h"]],"b":[],"h":4,"x":3},{"l":"YIAD","w":[["DAYI",0,2,"v"],["AYI",3,0,"h"],["YAD",0,0,"h"]],"b":[],"h":4,"x":3},{"l":"UDRQ","w":[["QURD",0,0,"v"],["QUR",0,0,"h"],["DUR",3,0,"h"]],"b":[],"h":4,"x":3},{"l":"AADŞ","w":[["DAŞA",0,0,"v"],["ADA",3,0,"h"],["DAŞ",0,0,"h"]],"b":[],"h":4,"x":3},{"l":"TOAR","w":[["ORTA",0,2,"v"],["TOR",1,0,"h"],["TAR",1,0,"v"]],"b":[],"h":4,"x":3},{"l":"BƏLE","w":[["BELƏ",0,1,"v"],["ELƏ",2,0,"h"],["BEL",0,1,"h"]],"b":[],"h":4,"x":4},{"l":"ĞAAB","w":[["BAĞA",2,0,"h"],["AĞA",0,1,"v"],["BAĞ",0,0,"h"]],"b":[],"h":3,"x":4},{"l":"AOSN","w":[["SONA",2,0,"h"],["ONA",0,3,"v"],["SON",1,1,"v"]],"b":[],"h":4,"x":4},{"l":"AŞAY","w":[["YAŞA",1,0,"h"],["AYA",0,0,"v"],["YAŞ",0,3,"v"]],"b":[],"h":3,"x":4},{"l":"AIQR","w":[["ARIQ",0,0,"h"],["QARI",0,3,"v"],["QIR",2,1,"h"]],"b":["ARI","QAR"],"h":4,"x":4},{"l":"MYTA","w":[["TAM",0,0,"v"],["TAY",0,0,"h"],["YAT",0,2,"v"]],"b":["MAT","MAY"],"h":3,"x":3},{"l":"ĞAAD","w":[["DAĞA",0,0,"h"],["AĞA",0,3,"v"],["DAĞ",0,0,"v"]],"b":["ADA"],"h":3,"x":4},{"l":"LBAA","w":[["BALA",0,0,"h"],["ALA",0,1,"v"],["BAL",2,0,"h"]],"b":[],"h":3,"x":4},{"l":"ƏİLD","w":[["DƏLİ",2,0,"h"],["İLƏ",0,1,"v"],["DİL",0,0,"h"]],"b":[],"h":3,"x":4},{"l":"AÇLA","w":[["ALÇA",0,0,"h"],["ÇAL",0,2,"v"],["ALA",2,1,"h"]],"b":[],"h":3,"x":4},{"l":"QAIZ","w":[["QIZA",0,1,"v"],["QIZ",1,0,"h"],["QAZ",3,0,"h"]],"b":[],"h":4,"x":3},{"l":"ƏSKR","w":[["KƏSR",0,1,"v"],["KƏS",0,1,"h"],["ƏSR",2,0,"h"]],"b":[],"h":4,"x":4},{"l":"İSƏM","w":[["MİS",1,0,"h"],["ƏMİ",0,0,"v"],["SİM",1,2,"v"]],"b":["İSƏ"],"h":4,"x":3},{"l":"NPLA","w":[["PLAN",0,0,"h"],["NAL",0,3,"v"],["LAP",0,1,"v"]],"b":[],"h":3,"x":4},{"l":"AAYN","w":[["AYNA",0,2,"v"],["YAN",2,0,"h"],["ANA",0,0,"h"]],"b":["AYA"],"h":4,"x":3},{"l":"İSZƏ","w":[["SİZƏ",0,2,"v"],["SİZ",2,0,"h"],["İSƏ",1,0,"v"]],"b":[],"h":4,"x":3},{"l":"ALQX","w":[["XALQ",0,0,"h"],["QAL",0,3,"v"],["XAL",0,0,"v"]],"b":[],"h":3,"x":4},{"l":"ZFRƏ","w":[["ZƏRF",0,0,"v"],["RƏF",2,0,"h"],["ZƏR",0,0,"h"]],"b":[],"h":4,"x":3},{"l":"GƏÜL","w":[["GÜLƏ",0,1,"v"],["GÜL",1,0,"h"],["GƏL",3,0,"h"]],"b":[],"h":4,"x":3},{"l":"YBAO","w":[["BOYA",0,2,"v"],["BOY",2,0,"h"],["OBA",1,0,"v"]],"b":[],"h":4,"x":3},{"l":"NDBƏ","w":[["BƏND",0,2,"v"],["DƏN",2,0,"h"],["DƏB",0,0,"h"]],"b":[],"h":4,"x":3},{"l":"SRIA","w":[["SIRA",3,0,"h"],["SARI",0,1,"v"],["SIR",0,1,"h"]],"b":["ARI"],"h":4,"x":4},{"l":"PYAS","w":[["SAP",0,0,"h"],["SAY",0,0,"v"],["PAS",0,2,"v"]],"b":["PAY"],"h":3,"x":3},{"l":"AZYI","w":[["YAZI",2,0,"h"],["YAZ",0,2,"v"],["AYI",0,1,"h"]],"b":[],"h":3,"x":4},{"l":"DUNO","w":[["ODUN",0,0,"h"],["DON",0,1,"v"],["ONU",2,0,"h"]],"b":[],"h":3,"x":4},{"l":"İOLK","w":[["KİLO",0,2,"v"],["KOL",2,0,"h"],["İLK",0,0,"h"]],"b":[],"h":4,"x":3},{"l":"MNƏİ","w":[["ƏMİ",1,2,"v"],["NƏM",2,0,"h"],["MƏN",0,0,"v"]],"b":["MİN"],"h":4,"x":3},{"l":"ALAM","w":[["ALMA",0,2,"v"],["MAL",1,0,"h"],["ALA",3,0,"h"]],"b":[],"h":4,"x":3},{"l":"ĞIAR","w":[["AĞRI",1,0,"h"],["AĞIR",0,1,"v"],["ARI",3,0,"h"]],"b":[],"h":4,"x":4},{"l":"CƏİM","w":[["CƏMİ",0,1,"v"],["CƏM",0,1,"h"],["ƏMİ",2,0,"h"]],"b":[],"h":4,"x":4},{"l":"ƏRYE","w":[["YERƏ",0,1,"v"],["RƏY",3,0,"h"],["YER",1,0,"h"]],"b":[],"h":4,"x":3},{"l":"YOAL","w":[["YOLA",0,1,"v"],["YOL",1,0,"h"],["YAL",3,0,"h"]],"b":[],"h":4,"x":3},{"l":"ƏLKƏ","w":[["ƏLƏK",0,0,"v"],["ƏLƏ",0,0,"h"],["KƏL",3,0,"h"]],"b":[],"h":4,"x":3},{"l":"DRSƏ","w":[["DƏRS",2,0,"h"],["ƏSR",0,2,"v"],["DƏR",0,1,"h"]],"b":[],"h":3,"x":4},{"l":"ƏRMH","w":[["RƏHM",2,0,"h"],["HƏR",0,0,"v"],["HƏM",0,0,"h"]],"b":[],"h":3,"x":4},{"l":"UQAŞ","w":[["UŞAQ",0,1,"v"],["QUŞA",0,0,"h"],["QUŞ",3,1,"h"]],"b":[],"h":4,"x":4},{"l":"AAYR","w":[["YARA",0,0,"v"],["ARA",1,0,"h"],["YAR",0,2,"v"]],"b":["AYA"],"h":4,"x":3},{"l":"ƏZBİ","w":[["BİZƏ",1,0,"h"],["BƏZİ",0,3,"v"],["BİZ",1,0,"v"]],"b":[],"h":4,"x":4},{"l":"AONY","w":[["OYAN",1,0,"h"],["OYNA",0,1,"v"],["ONA",0,3,"v"]],"b":["YAN"],"h":4,"x":4},{"l":"LITA","w":[["ALTI",3,0,"h"],["ATLI",0,3,"v"],["ALT",1,1,"h"]],"b":[],"h":4,"x":4},{"l":"AAST","w":[["SAAT",0,0,"h"],["SAT",0,0,"v"],["ATA",0,2,"v"]],"b":[],"h":3,"x":4},{"l":"ƏİMK","w":[["KİMƏ",0,0,"v"],["KİM",0,0,"h"],["ƏMİ",3,0,"h"]],"b":[],"h":4,"x":3},{"l":"KSAİT","w":[["TAKSİ",4,0,"h"],["SAKİT",0,0,"v"],["KAT",2,0,"h"]],"b":["SAT"],"h":5,"x":5},{"l":"ONUŞQ","w":[["QONŞU",4,0,"h"],["QOŞUN",0,2,"v"],["QUŞ",0,2,"h"]],"b":["ONU"],"h":5,"x":5},{"l":"LLAHA","w":[["HALAL",0,1,"v"],["LAL",1,0,"h"],["HAL",3,0,"h"]],"b":["ALA"],"h":5,"x":3},{"l":"QATVO","w":[["OVQAT",0,0,"h"],["OTAQ",0,0,"v"],["QAT",3,0,"h"]],"b":["OVA"],"h":4,"x":5},{"l":"BKÖYÜ","w":[["BÖYÜK",0,0,"v"],["YÜK",2,0,"h"],["BÜK",0,2,"v"]],"b":[],"h":5,"x":3},{"l":"ÜÖRKT","w":[["ÖRTÜK",0,0,"h"],["TÜK",0,2,"v"],["ÖRT",0,0,"v"]],"b":["TÖK"],"h":3,"x":5},{"l":"OABRŞ","w":[["ŞORBA",2,0,"h"],["BOŞ",0,0,"v"],["BAŞ",0,0,"h"]],"b":["OBA"],"h":3,"x":5},{"l":"FƏŞƏR","w":[["ŞƏRƏF",0,2,"v"],["ŞƏRF",2,0,"h"],["RƏF",4,0,"h"]],"b":[],"h":5,"x":4},{"l":"EMUZY","w":[["MUZEY",0,1,"v"],["YEM",3,0,"h"],["YUM",1,0,"h"]],"b":[],"h":5,"x":3},{"l":"TƏRKƏ","w":[["TƏKƏR",0,0,"h"],["KƏTƏ",0,2,"v"],["TƏK",2,2,"h"]],"b":["TƏRK"],"h":4,"x":5},{"l":"ĞRQUU","w":[["QURĞU",0,3,"v"],["QURU",4,0,"h"],["UĞUR",2,0,"h"]],"b":["QUR"],"h":5,"x":4},{"l":"ƏMLƏQ","w":[["QƏLƏM",0,3,"v"],["ƏMƏL",2,0,"h"],["QƏM",1,0,"v"]],"b":["ƏLƏ"],"h":5,"x":4},{"l":"ÜSRKÜ","w":[["KÜRSÜ",0,1,"v"],["KÜRÜ",1,0,"h"],["SÜR",0,3,"v"]],"b":[],"h":5,"x":4},{"l":"BRƏƏZ","w":[["ZƏRBƏ",3,0,"h"],["BƏRƏ",0,1,"v"],["ZƏR",1,0,"h"]],"b":[],"h":4,"x":5},{"l":"NDİƏZ","w":[["DƏNİZ",0,0,"h"],["NİZƏ",0,2,"v"],["DİZ",2,0,"h"]],"b":["DƏN"],"h":4,"x":5},{"l":"UZULD","w":[["ULDUZ",0,2,"v"],["DUZLU",4,0,"h"],["ULU",2,4,"v"]],"b":[],"h":5,"x":5},{"l":"YÜSDÖ","w":[["SÖYÜD",0,0,"v"],["ÖYÜD",1,0,"h"],["SÜD",0,2,"v"]],"b":[],"h":5,"x":4},{"l":"SƏKTİ","w":[["İSTƏK",1,0,"h"],["TİKƏ",0,0,"v"],["TƏK",1,2,"v"],["KƏS",3,2,"h"]],"b":["İSƏ"],"h":4,"x":5},{"l":"DALDI","w":[["DADLI",0,3,"v"],["ALDI",4,0,"h"],["DAL",2,1,"v"]],"b":["DAD"],"h":5,"x":4},{"l":"İOLPS","w":[["POLİS",0,2,"v"],["SİL",2,0,"h"],["SOL",2,0,"v"]],"b":[],"h":5,"x":3},{"l":"GLLÜƏ","w":[["GÜLLƏ",2,0,"h"],["LÜLƏ",0,2,"v"],["GÜLƏ",0,0,"h"],["GÜL",2,0,"v"]],"b":["GƏL"],"h":5,"x":5},{"l":"ÇKİSE","w":[["SEÇKİ",0,0,"v"],["KEÇİ",3,0,"h"],["SEÇ",1,2,"v"]],"b":[],"h":5,"x":4},{"l":"GÜNŞƏ","w":[["GÜNƏŞ",0,0,"h"],["GÜN",0,0,"v"],["ŞƏN",0,4,"v"]],"b":[],"h":3,"x":5},{"l":"ÜSRTƏ","w":[["SÜRƏT",1,0,"h"],["SƏRT",0,3,"v"],["SÜR",0,1,"v"]],"b":["ƏSR"],"h":4,"x":5},{"l":"DLÇIA","w":[["ÇALDI",0,2,"v"],["ALDI",3,0,"h"],["AÇDI",0,1,"h"],["DAL",2,0,"v"]],"b":["ÇAL"],"h":5,"x":5},{"l":"QTRAA","w":[["QATAR",0,2,"v"],["QARA",4,0,"h"],["ARA",1,0,"h"],["QAR",0,0,"v"]],"b":["ATA","QAT","TAR"],"h":5,"x":4},{"l":"YNQUO","w":[["QOYUN",0,3,"v"],["OYUN",4,0,"h"],["QOY",2,1,"v"]],"b":["ONU"],"h":5,"x":4},{"l":"KERTA","w":[["RAKET",0,0,"v"],["TAR",4,0,"h"],["KAR",2,0,"h"]],"b":["KAT"],"h":5,"x":3},{"l":"MCÜƏL","w":[["CÜMLƏ",0,1,"v"],["CÜMƏ",1,0,"h"],["CƏM",0,3,"v"]],"b":[],"h":5,"x":4},{"l":"CAANV","w":[["CAVAN",0,2,"v"],["CAN",4,0,"h"],["ANA",1,0,"h"]],"b":[],"h":5,"x":3},{"l":"NAURZ","w":[["ZURNA",2,0,"h"],["ARZU",0,0,"v"],["UZAN",0,4,"v"],["NUR",0,2,"v"]],"b":["NAR"],"h":4,"x":5},{"l":"ABTQU","w":[["QUTAB",0,0,"h"],["BUTA",0,4,"v"],["TAB",0,2,"v"],["QAB",2,0,"h"]],"b":["QAT"],"h":4,"x":5},{"l":"AĞQIY","w":[["QAYĞI",2,0,"h"],["AYIQ",0,4,"v"],["YIĞ",2,2,"v"],["YAĞ",4,0,"h"]],"b":["AYI"],"h":5,"x":5},{"l":"LRİƏL","w":[["İLLƏR",0,1,"v"],["ƏLLİ",1,0,"h"],["İLƏ",1,3,"v"]],"b":[],"h":5,"x":4},{"l":"UURQM","w":[["QURUM",2,0,"h"],["QUR",0,2,"v"],["QUM",0,2,"h"]],"b":["QURU"],"h":3,"x":5},{"l":"ZRAƏQ","w":[["ƏRZAQ",2,0,"h"],["QƏZA",0,2,"v"],["QAZ",0,2,"h"],["QAR",2,4,"v"]],"b":["ZƏR"],"h":5,"x":5},{"l":"ƏYRƏD","w":[["DƏYƏR",0,3,"v"],["DƏRƏ",1,0,"h"],["RƏY",0,1,"v"]],"b":["DƏR"],"h":5,"x":4},{"l":"RUXOZ","w":[["XORUZ",0,0,"v"],["OXU",1,0,"h"],["ZOR",4,0,"h"]],"b":[],"h":5,"x":3},{"l":"UOTYQ","w":[["TOYUQ",0,0,"h"],["QOY",0,4,"v"],["TOY",0,0,"v"]],"b":[],"h":3,"x":5},{"l":"KÜTÜL","w":[["TÜLKÜ",2,0,"h"],["ÜTÜ",1,0,"v"],["KÜL",1,4,"v"],["TÜL",0,2,"v"]],"b":["TÜK"],"h":4,"x":5},{"l":"ADRVA","w":[["ARVAD",0,0,"v"],["DAVA",4,0,"h"],["VAR",2,0,"h"],["DAR",0,2,"v"]],"b":["ADA","ARA"],"h":5,"x":4},{"l":"ƏMƏNÇ","w":[["ÇƏMƏN",0,0,"h"],["ÇƏNƏ",0,0,"v"],["MƏNƏ",0,2,"v"],["NƏM",2,2,"h"]],"b":["MƏN"],"h":4,"x":5},{"l":"OBYLA","w":[["LOBYA",2,0,"h"],["BOYA",0,3,"v"],["YAL",0,0,"v"],["BOL",0,3,"h"]],"b":["BAL","BOY","OBA","YOL","YOLA"],"h":4,"x":6},{"l":"AAAĞC","w":[["AĞACA",0,2,"v"],["AĞAC",4,0,"h"],["AĞA",0,0,"h"]],"b":[],"h":5,"x":4},{"l":"SSİƏH","w":[["HİSSƏ",2,0,"h"],["HİSS",0,2,"v"],["SƏS",1,4,"v"],["HİS",2,0,"v"]],"b":["İSƏ"],"h":5,"x":5},{"l":"ŞMARİ","w":[["MİŞAR",0,2,"v"],["ŞAİR",1,0,"h"],["ŞAM",1,0,"v"]],"b":[],"h":5,"x":4},{"l":"NLSAA","w":[["ASLAN",0,2,"v"],["ASAN",3,0,"h"],["SAL",0,1,"h"],["NAL",2,0,"v"]],"b":["ALA","ANA"],"h":5,"x":4},{"l":"EMRTO","w":[["METRO",2,0,"h"],["METR",0,2,"v"],["TOR",1,4,"v"]],"b":[],"h":4,"x":5},{"l":"ARIĞS","w":[["SARĞI",0,3,"v"],["AĞRI",4,0,"h"],["AĞIR",2,0,"h"],["SIR",0,3,"h"],["SAĞ",0,1,"v"]],"b":["ARI","SARI","SIRA"],"h":5,"x":6},{"l":"ANAML","w":[["ANLAM",2,0,"h"],["AMAN",0,0,"v"],["ALMA",0,0,"h"],["MAL",0,2,"v"]],"b":["ALA","ANA","NAL"],"h":4,"x":5},{"l":"NİLMA","w":[["LİMAN",3,0,"h"],["ALİM",0,2,"v"],["İLAN",0,0,"h"],["MİN",1,4,"v"]],"b":["MAL","NAL","İMAN","İNAM"],"h":4,"x":5},{"l":"ALTAR","w":[["ATLAR",0,3,"v"],["TARLA",2,0,"h"],["TAR",4,1,"h"],["ATA",0,1,"h"],["ALT",2,1,"v"]],"b":["ALA","ARA"],"h":5,"x":5},{"l":"UƏQLB","w":[["QƏBUL",0,1,"v"],["QƏLB",1,0,"h"],["QUL",3,0,"h"]],"b":[],"h":5,"x":4},{"l":"İƏSNR","w":[["SƏRİN",0,4,"v"],["NƏSR",2,1,"h"],["SİNƏ",0,1,"v"],["İSƏ",0,0,"h"],["SƏN",4,2,"h"]],"b":["ƏSR"],"h":5,"x":5},{"l":"BMDƏƏ","w":[["MƏBƏD",1,0,"h"],["MƏDƏ",0,1,"v"],["ƏDƏB",3,1,"h"],["DƏB",1,4,"v"]],"b":["DƏM"],"h":4,"x":5},{"l":"ÖMÜLB","w":[["BÖLÜM",0,1,"v"],["ÖLÜM",2,0,"h"],["BÖL",0,1,"h"]],"b":[],"h":5,"x":4},{"l":"VEAYH","w":[["HEYVA",0,0,"h"],["HAY",0,0,"v"],["VAY",0,3,"v"]],"b":[],"h":3,"x":5},{"l":"LMKƏƏ","w":[["KƏLMƏ",4,1,"h"],["KƏLƏM",1,5,"v"],["ƏMƏL",2,2,"v"],["ƏLƏK",2,0,"h"],["ƏMƏK",0,0,"v"]],"b":["KƏL","ƏLƏ"],"h":6,"x":6},{"l":"EDRVƏ","w":[["VEDRƏ",0,2,"v"],["VER",3,0,"h"],["EVƏ",2,0,"v"]],"b":["DƏR"],"h":5,"x":3},{"l":"LAAHV","w":[["HALVA",0,1,"v"],["HAVA",4,0,"h"],["HAL",1,0,"h"]],"b":["ALA"],"h":5,"x":4},{"l":"MKİİN","w":[["KİMİN",0,2,"v"],["İKİ",1,0,"h"],["KİM",0,0,"v"]],"b":["MİN"],"h":5,"x":3},{"l":"MAXAŞ","w":[["AXŞAM",3,0,"h"],["MAAŞ",0,2,"v"],["ŞAM",1,4,"v"]],"b":[],"h":4,"x":5},{"l":"ZLBİİ","w":[["ZİBİL",0,3,"v"],["İLBİZ",1,0,"h"],["ZİL",3,2,"h"],["BİL",0,0,"v"]],"b":["BİZ"],"h":5,"x":5},{"l":"ƏNDƏM","w":[["MƏDƏN",1,0,"h"],["MƏNƏ",0,3,"v"],["MƏDƏ",3,0,"h"],["DƏNƏ",0,1,"v"]],"b":["DƏM","DƏN","MƏN","NƏM"],"h":4,"x":5},{"l":"INĞAL","w":[["NAĞIL",0,3,"v"],["ALIN",0,0,"h"],["AĞIL",4,0,"h"]],"b":["NAL"],"h":5,"x":4},{"l":"ZOĞAB","w":[["BOĞAZ",0,1,"v"],["BAĞ",3,0,"h"],["BOZ",1,0,"h"]],"b":["OBA"],"h":5,"x":3},{"l":"RVUAM","w":[["VURMA",2,0,"h"],["VUR",0,2,"v"],["VAR",0,2,"h"]],"b":[],"h":3,"x":5},{"l":"OQRTA","w":[["ORTAQ",0,3,"v"],["OTAQ",4,0,"h"],["ORAQ",1,2,"h"],["ORTA",2,1,"v"],["QAT",1,5,"v"]],"b":["QAR","TAR","TOR"],"h":6,"x":6},{"l":"ÜÜYDŞ","w":[["ŞÜYÜD",2,0,"h"],["DÜYÜ",0,2,"v"],["DÜŞ",0,2,"h"]],"b":[],"h":4,"x":5},{"l":"ÇİDLİ","w":[["DİLÇİ",0,1,"v"],["İÇDİ",3,0,"h"],["İDİ",1,1,"h"]],"b":["DİL"],"h":5,"x":4},{"l":"AIYTD","w":[["YATDI",0,0,"v"],["DAYI",3,0,"h"],["ATDI",0,3,"v"],["YAD",0,2,"h"],["YAT",3,2,"v"]],"b":["AYI","TAY"],"h":6,"x":5},{"l":"İKLDƏ","w":[["DİLƏK",2,0,"h"],["DƏLİ",2,0,"v"],["İLK",5,0,"h"],["DİL",0,2,"v"],["DİK",0,2,"h"]],"b":["KƏL","İLƏ"],"h":6,"x":5},{"l":"LRTİƏ","w":[["İTLƏR",0,0,"v"],["ƏTİR",3,0,"h"],["LİTR",0,3,"v"]],"b":["İLƏ"],"h":5,"x":4},{"l":"FSƏRƏ","w":[["SƏFƏR",0,1,"v"],["ƏSƏR",0,0,"h"],["RƏF",3,0,"h"]],"b":["ƏSR"],"h":5,"x":4},{"l":"BƏRİQ","w":[["QƏBİR",0,2,"v"],["QƏRİB",4,0,"h"],["BİR",2,2,"h"]],"b":[],"h":5,"x":5},{"l":"ƏRİDA","w":[["DAİRƏ",0,4,"v"],["İRADƏ",4,0,"h"],["DƏRİ",2,1,"h"],["DAR",2,1,"v"]],"b":["DƏR"],"h":5,"x":5},{"l":"UARXB","w":[["BUXAR",0,0,"h"],["BAX",0,0,"v"],["ARX",0,3,"v"]],"b":["BURA"],"h":3,"x":5},{"l":"IAXYN","w":[["YAXIN",0,2,"v"],["YAN",1,1,"h"],["XAN",4,0,"h"],["YIX",2,0,"v"]],"b":["AYI"],"h":5,"x":4},{"l":"QADNA","w":[["QANAD",0,1,"v"],["DANA",1,0,"h"],["QAN",0,3,"v"],["ADA",4,0,"h"]],"b":["ANA"],"h":5,"x":4},{"l":"MTƏİN","w":[["TƏMİN",0,2,"v"],["MƏTN",0,0,"h"],["NƏM",2,0,"h"],["MƏN",0,0,"v"],["MİN",4,0,"h"]],"b":["ƏMİ"],"h":5,"x":4},{"l":"LQIAŞ","w":[["ALQIŞ",0,2,"v"],["ALIŞ",3,0,"h"],["AŞIQ",0,2,"h"],["QIŞ",0,5,"v"],["QIL",1,0,"h"]],"b":["QAL"],"h":5,"x":6},{"l":"FRİƏZ","w":[["ZƏRİF",0,2,"v"],["ZƏRF",1,1,"h"],["ZƏİF",3,0,"h"],["ZƏR",3,0,"v"]],"b":["RƏF"],"h":6,"x":5},{"l":"PTOLA","w":[["TOPLA",0,0,"v"],["PALTO",2,0,"h"],["LAP",2,2,"v"],["TAP",0,0,"h"]],"b":["ALT"],"h":5,"x":5},{"l":"ZIRAY","w":[["YAZIR",2,0,"h"],["YAZI",0,2,"v"],["AYRI",0,1,"h"],["RAZI",2,4,"v"],["YAZ",2,0,"v"]],"b":["ARI","AYI","YAR"],"h":6,"x":5},{"l":"KİƏÇM","w":[["İÇMƏK",3,0,"h"],["KİMƏ",0,3,"v"],["ÇƏKİ",0,0,"v"],["ÇİM",1,2,"h"],["ÇƏK",3,1,"v"]],"b":["KİM","ƏMİ"],"h":6,"x":5},{"l":"ÖZƏGL","w":[["GÖZƏL",2,0,"h"],["GƏZ",0,2,"v"],["GÖL",0,2,"h"],["GÖZ",2,0,"v"]],"b":["GƏL"],"h":5,"x":5},{"l":"ÇALAQ","w":[["ALÇAQ",0,2,"v"],["ALÇA",2,0,"h"],["QALA",1,0,"v"],["ÇAL",0,1,"h"],["QAÇ",4,2,"h"]],"b":["ALA","QAL"],"h":5,"x":5},{"l":"ƏÖLGK","w":[["KÖLGƏ",0,0,"h"],["ÖLKƏ",0,1,"v"],["KƏL",2,1,"h"],["GÖL",0,3,"v"]],"b":["GƏL"],"h":4,"x":5},{"l":"ÇYQAI","w":[["QAYÇI",2,0,"h"],["AYIQ",0,4,"v"],["ÇAY",0,2,"v"],["QAÇ",0,0,"h"]],"b":["AYI"],"h":4,"x":5},{"l":"QANAY","w":[["YANAQ",0,1,"h"],["QAYA",0,5,"v"],["AYNA",0,2,"v"],["AYAQ",3,0,"h"],["AYA",1,0,"v"]],"b":["ANA","QAN","YAN"],"h":4,"x":6},{"l":"AZDYA","w":[["DAYAZ",0,2,"v"],["AZAD",1,0,"h"],["YAD",0,0,"v"],["YAZ",4,0,"h"],["AYA",3,2,"h"]],"b":["ADA"],"h":5,"x":5},{"l":"ÇLAXA","w":[["XALÇA",0,0,"v"],["ALÇA",4,0,"h"],["XALA",1,3,"v"],["XAL",0,0,"h"],["ÇAL",2,2,"h"]],"b":["ALA"],"h":5,"x":5},{"l":"ŞDİAH","w":[["ŞAHİD",3,0,"h"],["DAHİ",0,3,"v"],["ŞAH",1,2,"h"],["DİŞ",1,0,"v"]],"b":["DAŞ"],"h":4,"x":5},{"l":"HSLAİ","w":[["SİLAH",2,0,"h"],["SAHİL",0,4,"v"],["HİS",0,0,"v"],["SİL",4,2,"h"],["SAL",0,2,"v"]],"b":["HAL"],"h":5,"x":5},{"l":"ATXIL","w":[["TAXIL",2,0,"h"],["ALTI",2,1,"v"],["XALI",0,4,"v"],["ATLI",4,0,"h"],["ALT",0,0,"v"]],"b":["XAL"],"h":6,"x":5},{"l":"RIQLA","w":[["QALIR",1,2,"v"],["QARLI",5,0,"h"],["ARIQ",2,0,"v"],["ALIR",2,2,"h"],["QARI",0,5,"v"],["QIL",4,4,"v"]],"b":["ARI","QAL","QAR","QIR"],"h":7,"x":6},{"l":"OATQL","w":[["OTLAQ",3,0,"h"],["OTAQ",0,4,"v"],["QAL",1,2,"v"],["QAT",1,2,"h"],["QOL",2,0,"v"]],"b":["ALT"],"h":5,"x":5},{"l":"DAAQY","w":[["QAYDA",0,3,"v"],["DAYAQ",2,1,"h"],["QAYA",4,2,"h"],["AYAQ",0,0,"h"],["YAD",0,1,"v"]],"b":["ADA","AYA"],"h":5,"x":6},{"l":"TYIRA","w":[["YATIR",2,0,"h"],["AYRI",0,4,"v"],["ATIR",1,2,"v"],["TAY",0,0,"v"],["ARI",4,1,"h"],["YAR",0,3,"h"]],"b":["AYI","TAR","YAT"],"h":5,"x":6},{"l":"ÇIARQ","w":[["QAÇIR",0,1,"h"],["ÇIRAQ",0,3,"v"],["AÇIR",2,0,"h"],["QARI",1,0,"v"],["QAR",4,3,"h"],["QIR",2,5,"v"]],"b":["ARI","ARIQ","QAÇ"],"h":5,"x":6},{"l":"ÖHSTƏB","w":[["SÖHBƏT",1,0,"h"],["HƏBS",0,4,"v"],["BƏS",3,2,"h"]],"b":[],"h":4,"x":6},{"l":"LZIIQI","w":[["QIZILI",0,1,"v"],["QIZIL",1,0,"h"],["QIZ",0,3,"v"]],"b":["QIL"],"h":6,"x":5},{"l":"ÖBRƏYK","w":[["BÖYRƏK",1,0,"h"],["BƏRK",0,4,"v"],["BƏY",1,0,"v"]],"b":["RƏY"],"h":4,"x":6},{"l":"NYUTEZ","w":[["ZEYTUN",0,0,"h"],["TEZ",0,3,"v"],["NEY",0,5,"v"]],"b":[],"h":3,"x":6},{"l":"METİŞY","w":[["YETMİŞ",4,0,"h"],["YEMİŞ",0,5,"v"],["YETİM",0,3,"v"]],"b":["YEM"],"h":5,"x":6},{"l":"İDMÜLİ","w":[["ÜMİDLİ",1,0,"h"],["ÜMİD",0,1,"v"],["İDİ",1,5,"v"]],"b":["DİL"],"h":4,"x":6},{"l":"MXISAQ","w":[["SIXMAQ",0,2,"v"],["QISA",0,0,"h"],["SIX",2,0,"h"]],"b":[],"h":6,"x":4},{"l":"QDƏƏİQ","w":[["DƏQİQƏ",0,1,"v"],["DƏQİQ",5,0,"h"],["ƏQİDƏ",2,0,"h"]],"b":[],"h":6,"x":5},{"l":"LRAŞVA","w":[["ŞALVAR",0,1,"v"],["LAVAŞ",4,0,"h"],["VAR",3,3,"v"],["ARA",1,1,"h"]],"b":["ALA"],"h":6,"x":5},{"l":"MNYLİO","w":[["MİLYON",0,0,"h"],["LİMON",0,2,"v"],["YOL",3,1,"h"]],"b":["MİN"],"h":5,"x":6},{"l":"NDVARÖ","w":[["DÖVRAN",2,0,"v"],["DAR",2,0,"h"],["NÖV",7,0,"h"],["NAR",0,2,"v"],["DÖN",0,0,"h"]],"b":["VAR"],"h":8,"x":3},{"l":"RNBULA","w":[["BUNLAR",2,0,"h"],["BUNA",1,1,"v"],["BURA",0,5,"v"],["NAR",4,0,"h"],["BAL",0,3,"v"]],"b":["NAL","NUR"],"h":5,"x":6},{"l":"LIQACI","w":[["ACILIQ",4,0,"h"],["ALICI",0,2,"v"],["ACI",2,4,"v"],["QIL",1,0,"h"]],"b":["QAL"],"h":5,"x":6},{"l":"MQIAXÇ","w":[["ÇIXMAQ",0,4,"v"],["ÇIXMA",4,0,"h"],["ÇIX",3,1,"v"]],"b":["QAÇ"],"h":6,"x":5},{"l":"YNMMAU","w":[["MAYMUN",2,0,"h"],["MUM",0,3,"v"],["MAY",0,3,"h"],["YUM",0,0,"v"]],"b":["YAN"],"h":3,"x":6},{"l":"KMLÖÇƏ","w":[["ÖLÇMƏK",0,2,"v"],["ÖLKƏ",5,0,"h"],["ÇÖL",1,0,"h"],["ÇƏK",1,0,"v"]],"b":["KƏL"],"h":6,"x":4},{"l":"IABĞAL","w":[["BALIĞA",0,2,"v"],["BAĞLI",5,1,"h"],["BAĞA",0,2,"h"],["BALA",2,0,"h"],["AĞIL",0,5,"v"]],"b":["ALA","AĞA","BAL","BAĞ"],"h":6,"x":6},{"l":"ÖKGZLÜ","w":[["GÖZLÜK",0,2,"v"],["ÖKÜZ",5,1,"h"],["KÜL",3,0,"h"],["GÖZ",3,4,"v"],["GÖL",0,2,"h"]],"b":["GÜL"],"h":6,"x":5},{"l":"DNVACİ","w":[["VİCDAN",2,0,"h"],["DİVAN",0,0,"v"],["CİN",2,2,"v"]],"b":["CAN"],"h":5,"x":6},{"l":"İLŞIIQ","w":[["İŞIQLI",0,1,"v"],["İŞIQ",0,1,"h"],["İLIQ",4,0,"h"],["QIŞ",2,0,"h"]],"b":["QIL"],"h":6,"x":5},{"l":"ÖMGKÜR","w":[["GÖMRÜK",1,0,"h"],["ÖMÜR",0,2,"v"],["GÖR",3,0,"h"]],"b":["KÖMÜR"],"h":4,"x":6},{"l":"EKYMTƏ","w":[["YETMƏK",4,0,"h"],["YEMƏK",0,5,"v"],["YEM",2,3,"h"]],"b":["TƏK"],"h":5,"x":6},{"l":"İMTNƏZ","w":[["TƏNZİM",0,0,"h"],["TƏMİZ",0,0,"v"],["ZƏMİN",4,0,"h"],["TƏMİN",2,2,"v"],["NİZƏ",6,2,"h"]],"b":["MİN","MƏN","MƏTN","NƏM","ƏMİ"],"h":7,"x":6},{"l":"TAUTMQ","w":[["TUTMAQ",0,0,"h"],["TAM",0,0,"v"],["QUM",0,5,"v"],["TUT",0,2,"v"],["MAT",2,0,"h"]],"b":["QAT"],"h":3,"x":6},{"l":"GNRİƏL","w":[["RƏNGLİ",0,4,"v"],["GƏLİR",0,0,"h"],["GƏLİN",0,0,"v"],["RƏNG",2,2,"h"],["GƏL",4,2,"h"]],"b":["İLƏ"],"h":6,"x":6},{"l":"AƏTRİX","w":[["XATİRƏ",4,0,"h"],["TARİX",0,0,"v"],["ƏTİR",1,4,"v"],["XƏTA",2,2,"h"],["ARX",0,2,"v"]],"b":["TAR"],"h":5,"x":6},{"l":"ƏKÇMÖK","w":[["KÖÇMƏK",2,0,"h"],["KÖMƏK",0,3,"v"],["KÖK",2,5,"v"]],"b":["ÇƏK"],"h":5,"x":6},{"l":"QMRUQA","w":[["QURMAQ",0,2,"v"],["QURAQ",2,0,"h"],["QRAM",2,4,"v"],["QUR",0,2,"h"],["QUM",5,2,"h"]],"b":["QAR"],"h":6,"x":5},{"l":"AVMNÜİ","w":[["MÜAVİN",1,0,"h"],["İMAN",0,0,"v"],["MAVİ",0,2,"v"],["İNAM",0,5,"v"]],"b":["MİN"],"h":4,"x":6},{"l":"ƏRTLİİ","w":[["ƏTİRLİ",0,3,"v"],["İTLƏR",0,0,"h"],["İRƏLİ",0,0,"v"],["LİTR",3,0,"h"],["ƏTİR",5,1,"h"]],"b":["İLƏ"],"h":6,"x":5},{"l":"QQIZSA","w":[["SAQQIZ",0,2,"v"],["QISA",0,0,"h"],["QIZA",0,0,"v"],["SAZ",5,0,"h"],["QAZ",2,2,"h"]],"b":["QIZ"],"h":6,"x":5},{"l":"ƏPİCRK","w":[["KƏRPİC",0,0,"h"],["ƏRİK",0,1,"v"],["İPƏK",2,1,"h"]],"b":["PİR"],"h":4,"x":6},{"l":"PNATEL","w":[["PLANET",0,2,"v"],["PLAN",0,2,"h"],["ELAN",4,2,"h"],["TAP",3,4,"v"],["NAL",0,5,"v"],["TEL",1,0,"h"]],"b":["ALT","LAP"],"h":6,"x":6},{"l":"XUAMOT","w":[["TOXUMA",2,0,"h"],["TOXUM",1,1,"v"],["ATOM",2,5,"v"],["MAT",5,1,"h"],["OXU",0,3,"v"]],"b":["TAM"],"h":6,"x":6},{"l":"AMŞHAT","w":[["ŞAHMAT",1,0,"h"],["TAMAH",0,1,"v"],["MAAŞ",3,0,"h"],["ŞAH",0,4,"v"],["ŞAM",3,3,"v"],["MAT",5,3,"h"]],"b":["ATA","TAM"],"h":6,"x":6},{"l":"SDÜÜRT","w":[["DÜRÜST",0,4,"v"],["SÜRDÜ",1,0,"h"],["SÜD",1,0,"v"],["ÜTÜ",3,2,"h"]],"b":["SÜR"],"h":6,"x":5},{"l":"ZRƏAÜF","w":[["ZÜRAFƏ",2,0,"h"],["FƏZA",0,0,"v"],["ZƏRF",0,2,"v"],["ZƏR",1,5,"v"]],"b":["RƏF"],"h":4,"x":6},{"l":"ƏHRƏDS","w":[["SƏRHƏD",2,0,"h"],["SƏHƏR",0,3,"v"],["DƏRS",1,1,"v"],["DƏRƏ",2,5,"v"],["ƏSƏR",4,0,"h"]],"b":["DƏR","HƏR","ƏSR"],"h":6,"x":6},{"l":"ƏÖMKBL","w":[["BÖLMƏK",3,0,"h"],["BÖLMƏ",0,3,"v"],["ÖLKƏ",1,5,"v"],["BÖL",2,1,"v"]],"b":["KƏL"],"h":5,"x":6},{"l":"ƏƏKÇKM","w":[["ÇƏKMƏK",0,4,"v"],["ÇƏKMƏ",4,0,"h"],["ƏKMƏK",2,0,"h"],["ƏMƏK",1,2,"v"]],"b":["ÇƏK"],"h":6,"x":5},{"l":"RNİGƏZ","w":[["NƏRGİZ",2,0,"h"],["GƏZİR",0,5,"v"],["ZƏNG",0,0,"v"],["RƏNG",0,2,"h"],["GƏZ",2,3,"v"]],"b":["NİZƏ","ZƏR"],"h":5,"x":6},{"l":"ATQÇAM","w":[["ÇATMAQ",0,1,"v"],["ATMAQ",2,0,"h"],["AÇMAQ",0,0,"h"],["ATA",0,3,"v"],["TAM",4,0,"h"],["QAÇ",2,4,"v"]],"b":["MAT","QAT"],"h":6,"x":5},{"l":"SƏDƏAT","w":[["SƏADƏT",0,4,"v"],["DƏSTƏ",1,0,"h"],["ADƏT",0,0,"v"],["SADƏ",1,2,"v"]],"b":["SAT"],"h":6,"x":5},{"l":"BBNĞAA","w":[["BAĞBAN",2,0,"h"],["BABA",0,0,"v"],["BAĞA",0,2,"v"],["BAĞ",0,2,"h"],["ANA",1,5,"v"]],"b":["AĞA"],"h":4,"x":6},{"l":"NQAIDŞ","w":[["DAŞQIN",3,0,"h"],["DANIŞ",0,4,"v"],["AŞIQ",2,2,"v"],["QAN",1,3,"h"],["DAŞ",3,0,"v"]],"b":["QIŞ"],"h":6,"x":6},{"l":"NAQCZA","w":[["QAZANC",2,0,"h"],["QAZAN",0,2,"v"],["QAN",0,4,"v"],["QAZ",2,0,"v"],["CAN",2,5,"v"]],"b":["ANA"],"h":5,"x":6},{"l":"BCAAAL","w":[["BALACA",3,0,"h"],["BACA",0,5,"v"],["BALA",1,2,"h"],["BAL",1,2,"v"]],"b":["ALA"],"h":4,"x":6},{"l":"ÜRƏSFT","w":[["FÜRSƏT",1,2,"v"],["SÜFRƏ",1,0,"h"],["SÜRƏT",3,0,"h"],["SƏRT",0,4,"v"],["SÜR",3,0,"v"]],"b":["RƏF","ƏSR"],"h":7,"x":5},{"l":"YAARZL","w":[["YAZLAR",0,3,"v"],["YAZAR",4,0,"h"],["AYLAR",1,1,"v"],["YARA",1,0,"h"],["YAR",0,3,"h"],["ZAL",2,3,"h"]],"b":["ALA","ARA","AYA","YAL","YAZ"],"h":6,"x":6},{"l":"ƏSÜMKR","w":[["SÜRMƏK",3,0,"h"],["ÜRƏK",0,5,"v"],["RƏSM",0,3,"v"],["KƏSR",1,2,"h"],["KƏS",1,0,"v"]],"b":["SÜR","ƏSR"],"h":4,"x":6},{"l":"ƏƏFDRT","w":[["DƏFTƏR",0,0,"v"],["TƏRƏF",3,0,"h"],["DƏRƏ",2,3,"v"],["DƏFƏ",0,0,"h"],["DƏR",5,2,"h"]],"b":["RƏF"],"h":6,"x":5},{"l":"İÇƏKBM","w":[["BİÇMƏK",3,0,"h"],["İÇMƏK",0,4,"v"],["ÇƏKİ",0,1,"v"],["BİÇ",0,3,"h"],["ÇİM",3,2,"v"],["ÇƏK",1,0,"h"]],"b":["KİM","KİMƏ","ƏMİ"],"h":6,"x":6},{"l":"ƏLDTƏA","w":[["ƏDALƏT",4,0,"h"],["ADƏT",2,0,"v"],["ALƏT",2,0,"h"],["TƏLƏ",2,3,"v"],["ƏLƏ",0,2,"v"]],"b":["ALT","DAL"],"h":6,"x":6},{"l":"AAĞDLR","w":[["DAĞLAR",4,0,"h"],["AĞLAR",0,5,"v"],["DALĞA",0,1,"v"],["DAĞA",1,0,"h"],["DAL",0,3,"v"],["DAĞ",4,0,"v"]],"b":["ADA","ALA","ARA","AĞA","DAR"],"h":7,"x":6},{"l":"NAOLRT","w":[["TONLAR",2,1,"v"],["OTLAR",2,0,"h"],["ONLAR",4,0,"h"],["NAR",6,0,"h"],["ONA",0,3,"v"],["TON",0,2,"h"]],"b":["ALT","NAL","ORTA","TAR","TOR"],"h":8,"x":5},{"l":"İİKÇƏP","w":[["İPƏKÇİ",1,0,"h"],["İPƏK",1,0,"v"],["ÇƏKİ",1,4,"v"],["İKİ",3,3,"h"],["ÇƏP",0,2,"v"]],"b":["ÇƏK"],"h":5,"x":6},{"l":"IONADY","w":[["OYNADI",3,0,"h"],["AYDIN",2,1,"v"],["DAYI",3,4,"v"],["OYAN",5,3,"h"],["OYNA",0,3,"v"],["AYI",1,5,"v"],["DON",0,2,"h"]],"b":["ONA","YAD","YAN"],"h":7,"x":7},{"l":"LSAARÇ","w":[["SAÇLAR",3,0,"h"],["AÇAR",0,5,"v"],["ALÇA",0,1,"v"],["SAÇ",1,3,"h"],["SAL",1,3,"v"],["ÇAL",0,0,"h"]],"b":["ALA","ARA"],"h":4,"x":6},{"l":"ŞRTƏAİ","w":[["ŞƏRAİT",3,0,"h"],["ŞAİRƏ",0,2,"v"],["ŞAİR",0,2,"h"],["ATƏŞ",0,0,"v"],["ŞİRƏ",2,4,"v"]],"b":["TAR","ƏTİR"],"h":6,"x":6},{"l":"QAAÇLM","w":[["ÇALMAQ",0,4,"v"],["ALMAQ",5,0,"h"],["ALÇAQ",1,1,"h"],["AÇMAQ",3,2,"h"],["ALMA",0,2,"v"],["QALA",2,0,"v"],["QAL",3,6,"v"]],"b":["ALA","ALÇA","MAL","QAÇ","ÇAL"],"h":6,"x":7},{"l":"KMZRƏƏ","w":[["MƏRKƏZ",0,3,"v"],["ƏZMƏK",1,0,"h"],["KƏMƏR",0,0,"v"],["MƏZƏ",5,1,"h"],["ƏMƏK",3,0,"h"]],"b":["ZƏR"],"h":6,"x":5},{"l":"İZLDSİ","w":[["DİLSİZ",0,3,"v"],["SİLDİ",0,0,"h"],["SİL",0,0,"v"],["DİZ",5,1,"h"],["SİZ",3,3,"h"],["ZİL",3,5,"v"]],"b":["DİL","İDİ"],"h":6,"x":6},{"l":"NDRAQI","w":[["DIRNAQ",0,4,"v"],["QARIN",3,0,"h"],["ARIQ",0,0,"v"],["QIR",1,2,"v"],["ARI",3,1,"v"]],"b":["DAR","NAR","QAN","QAR","QARI"],"h":6,"x":5},{"l":"YMXAQA","w":[["YAXMAQ",0,4,"v"],["YAMAQ",5,0,"h"],["AYAQ",1,2,"h"],["YAXA",2,1,"v"],["MAY",3,0,"h"]],"b":["AYA","QAYA"],"h":6,"x":6},{"l":"QRPAZI","w":[["QARPIZ",2,0,"h"],["QIZA",0,5,"v"],["RAZI",1,1,"v"],["QAPI",0,3,"v"],["QIZ",4,0,"h"]],"b":["ARI","ARIQ","QAR","QARI","QAZ","QIR"],"h":5,"x":6},{"l":"LYAİHƏ","w":[["LAYİHƏ",4,0,"h"],["ƏHALİ",0,3,"v"],["İLƏ",0,1,"h"],["HAY",2,2,"h"],["HAL",2,0,"v"]],"b":["YAL"],"h":5,"x":6},{"l":"AMYAQZ","w":[["YAZMAQ",2,2,"v"],["QAZMA",4,0,"h"],["YAMAQ",3,4,"v"],["AZMAQ",0,0,"v"],["QAYA",6,1,"h"],["MAY",2,0,"h"],["AYA",0,0,"h"]],"b":["AYAQ","QAZ","YAZ"],"h":8,"x":5},{"l":"ADŞLIQ","w":[["DAŞLIQ",0,4,"v"],["ALQIŞ",4,1,"h"],["QALDI",0,1,"h"],["ALDI",3,2,"v"],["ALIŞ",6,0,"h"],["AŞIQ",2,3,"h"],["QIŞ",0,1,"v"]],"b":["DAL","DAŞ","QAL","QIL"],"h":7,"x":7},{"l":"YRERƏL","w":[["YERLƏR",0,2,"v"],["YERƏ",5,0,"h"],["YER",1,1,"h"],["YEL",3,0,"h"],["ELƏ",5,1,"v"]],"b":["RƏY"],"h":8,"x":4},{"l":"AEBHLƏ","w":[["HABELƏ",3,0,"h"],["BƏLA",0,1,"v"],["BELƏ",0,1,"h"],["ELƏ",1,5,"v"],["BEL",2,3,"v"]],"b":["BAL","HAL"],"h":5,"x":6},{"l":"AÇQAQL","w":[["ÇAQQAL",2,0,"h"],["ALÇAQ",0,0,"v"],["QAÇAQ",4,0,"h"],["QALA",0,5,"v"],["ALA",0,0,"h"],["QAÇ",2,2,"v"]],"b":["ALÇA","QAL","ÇAL"],"h":5,"x":6},{"l":"ƏLİŞKN","w":[["ŞƏNLİK",0,1,"v"],["ŞƏKİL",1,0,"h"],["İNƏK",4,1,"h"],["ŞƏN",3,3,"v"],["İLK",0,4,"v"]],"b":["KƏL","İLƏ"],"h":6,"x":5},{"l":"LARMLA","w":[["MALLAR",1,0,"h"],["MARAL",0,4,"v"],["ALMA",1,1,"v"],["MAL",3,3,"h"],["LAL",4,0,"h"]],"b":["ALA","ARA"],"h":5,"x":6},{"l":"KƏƏLÇL","w":[["ÇƏLLƏK",2,0,"h"],["LƏLƏK",0,3,"v"],["ƏLƏK",0,2,"h"],["ƏLƏ",2,1,"v"],["KƏL",4,3,"h"]],"b":["ÇƏK"],"h":5,"x":6},{"l":"LİBRKİ","w":[["BİRLİK",2,0,"h"],["BİLİR",1,1,"v"],["BİLİK",4,0,"h"],["BİL",0,3,"v"],["BİR",0,3,"h"]],"b":["İKİ","İLK"],"h":6,"x":6},{"l":"ŞBOABQ","w":[["BOŞQAB",0,0,"v"],["QOŞA",3,0,"h"],["QAB",2,3,"v"],["OBA",1,0,"h"],["BAŞ",5,0,"h"]],"b":["BOŞ"],"h":6,"x":4},{"l":"SMSARƏ","w":[["RƏSSAM",0,2,"v"],["SƏMA",5,0,"h"],["ƏSAS",2,0,"v"],["RƏSM",1,1,"h"],["SƏS",3,0,"h"]],"b":["ƏSR"],"h":6,"x":5},{"l":"XDİLAİ","w":[["DAXİLİ",0,2,"v"],["DAXİL",2,0,"h"],["DİL",4,0,"h"],["XAL",0,4,"v"],["İDİ",5,2,"h"]],"b":["DAL"],"h":6,"x":5},{"l":"AABNLİ","w":[["BALİNA",3,0,"h"],["İLAN",1,1,"v"],["BALA",0,5,"v"],["BİNA",1,0,"h"],["NAL",3,4,"v"],["BİL",5,2,"h"]],"b":["ALA","ANA","BAL"],"h":6,"x":6},{"l":"NYVAAR","w":[["YANVAR",2,1,"h"],["AYRAN",0,6,"v"],["YARA",1,2,"v"],["AYNA",0,3,"h"],["VAY",2,4,"v"],["ANA",4,0,"h"],["YAN",4,4,"h"]],"b":["ARA","AYA","NAR","VAR","YAR"],"h":5,"x":7},{"l":"ANRYBO","w":[["NOYABR",1,0,"v"],["RAYON",6,0,"h"],["OYAN",3,4,"v"],["OYNA",2,0,"h"],["OBA",0,3,"v"],["BOY",4,2,"v"]],"b":["BOYA","NAR","ONA","YAN","YAR"],"h":7,"x":5},{"l":"LSAINQ","w":[["SALQIN",0,2,"v"],["QALIN",3,2,"h"],["SINAQ",1,6,"v"],["ALIN",2,4,"v"],["QISA",0,0,"h"],["QAN",5,0,"h"],["QIL",2,0,"h"]],"b":["NAL","QAL","SAL"],"h":6,"x":7},{"l":"YRZPAI","w":[["YARPIZ",4,0,"h"],["YAZIR",0,2,"v"],["PAYIZ",0,0,"h"],["YAZI",2,0,"h"],["RAZI",2,5,"v"],["PAY",0,0,"v"]],"b":["ARI","AYI","AYRI","YAR","YAZ"],"h":6,"x":6},{"l":"MRQADU","w":[["DURMAQ",1,4,"v"],["UDMAQ",6,0,"h"],["ARMUD",1,0,"h"],["QURD",3,1,"v"],["QRAM",3,3,"h"],["DAM",1,6,"v"],["DUR",4,0,"h"],["QAR",0,0,"v"]],"b":["DAR","QUM","QUR"],"h":7,"x":7},{"l":"QLŞAIQ","w":[["QIŞLAQ",1,1,"h"],["QAŞIQ",1,6,"v"],["QALIQ",1,1,"v"],["ALQIŞ",3,0,"h"],["AŞIQ",5,3,"h"],["ALIŞ",0,4,"v"]],"b":["QAL","QIL","QIŞ"],"h":6,"x":7},{"l":"ALSMAĞ","w":[["SAĞLAM",0,2,"v"],["SALAM",3,0,"h"],["MAL",3,4,"v"],["SAĞ",0,2,"h"],["AĞA",1,0,"h"],["SAL",3,0,"v"]],"b":["ALA","ALMA"],"h":6,"x":5},{"l":"ABLŞIQ","w":[["BAŞLIQ",2,1,"h"],["ALQIŞ",0,6,"v"],["BALIQ",0,4,"v"],["ALIŞ",2,2,"v"],["QAB",0,2,"h"],["QIŞ",4,4,"h"],["BAŞ",5,0,"h"]],"b":["AŞIQ","BAL","QAL","QIL"],"h":6,"x":7},{"l":"NLİƏDK","w":[["KƏNDLİ",0,1,"v"],["DİLƏK",5,0,"h"],["İNƏK",2,0,"h"],["DƏLİ",4,3,"v"],["KƏND",0,1,"h"],["DƏN",5,0,"v"],["DİK",7,2,"h"]],"b":["DİL","KƏL","İLK","İLƏ"],"h":8,"x":5},{"l":"ADOMQL","w":[["DOLMAQ",2,0,"h"],["OLMAQ",0,3,"v"],["DOLMA",1,1,"v"],["QAL",2,5,"v"],["QOL",4,3,"h"],["DAM",5,0,"h"]],"b":["DAL","MAL"],"h":6,"x":6},{"l":"KMİƏNM","w":[["MİNMƏK",0,0,"v"],["MƏNİM",3,0,"h"],["KİMƏ",5,0,"h"],["İNƏK",3,3,"v"],["MİN",1,2,"v"],["MƏN",1,2,"h"],["KİM",6,3,"h"]],"b":["NƏM","ƏMİ"],"h":7,"x":6},{"l":"SƏYNİA","w":[["SANİYƏ",3,0,"h"],["SİNƏ",3,0,"v"],["NİYƏ",5,0,"h"],["İYNƏ",0,5,"v"],["İSƏ",3,3,"v"],["SAY",1,3,"h"]],"b":["SƏN","YAN"],"h":7,"x":6},{"l":"YAQYAL","w":[["YAYLAQ",0,5,"v"],["QAYA",4,2,"h"],["AYAQ",2,3,"v"],["QALA",2,0,"h"],["YAL",0,2,"v"],["YAY",0,0,"h"],["QAL",2,0,"v"]],"b":["ALA","AYA"],"h":6,"x":6},{"l":"LSƏKİM","w":[["SİLMƏK",3,0,"h"],["KİLSƏ",0,0,"v"],["KİMƏ",0,4,"v"],["İLK",1,0,"h"],["MİS",3,3,"v"],["SİM",5,3,"h"],["KƏL",1,2,"v"]],"b":["KİM","KƏS","SİL","İLƏ","İSƏ","ƏMİ"],"h":6,"x":6},{"l":"NRDƏAM","w":[["DƏRMAN",0,5,"v"],["MƏRD",0,2,"h"],["MƏNA",4,2,"h"],["DƏM",3,3,"v"],["MƏN",0,2,"v"],["DƏN",2,0,"h"],["DƏR",2,0,"v"]],"b":["DAM","DAR","NAR","NƏM"],"h":6,"x":6},{"l":"YPRLAA","w":[["PAYLAR",4,0,"h"],["AYLAR",0,5,"v"],["PARA",1,1,"v"],["ARPA",0,2,"h"],["YARA",2,0,"h"],["PAY",4,0,"v"],["LAP",4,3,"v"]],"b":["ALA","ARA","AYA","YAL","YAR"],"h":7,"x":6},{"l":"AAQRMY","w":[["YARMAQ",2,0,"h"],["YARMA",0,2,"v"],["YAMAQ",4,1,"h"],["QARA",1,4,"v"],["QRAM",4,5,"v"],["MAY",0,0,"v"],["YAR",4,1,"v"],["ARA",6,3,"h"]],"b":["AYA","AYAQ","QAR","QAYA","YARA"],"h":8,"x":6},{"l":"ƏBRDLİ","w":[["DİLBƏR",0,2,"v"],["DƏRİ",0,2,"h"],["ƏDİB",4,2,"h"],["DƏLİ",2,0,"h"],["BİR",3,4,"v"],["İLƏ",0,5,"v"],["DƏB",2,0,"v"]],"b":["BİL","DİL","DƏR"],"h":6,"x":6},{"l":"ƏDKƏMR","w":[["DƏRMƏK",2,0,"h"],["KƏDƏR",0,0,"v"],["KƏMƏR",0,0,"h"],["MƏRD",0,2,"v"],["ƏMƏK",2,4,"v"],["MƏDƏ",4,3,"h"],["DƏM",3,6,"v"]],"b":["DƏR","DƏRƏ"],"h":6,"x":7},{"l":"ABYQAR","w":[["BAYRAQ",2,0,"h"],["BAYAQ",2,0,"v"],["QARA",6,0,"h"],["QAYA",2,5,"v"],["YARA",4,0,"h"],["ARA",4,3,"v"],["QAR",0,3,"v"],["QAB",0,3,"h"]],"b":["AYA","AYAQ","YAR"],"h":7,"x":6},{"l":"RAOTYK","w":[["AKTYOR",0,4,"v"],["ORTA",2,2,"h"],["TOR",1,2,"v"],["YAT",0,3,"h"],["TOY",4,3,"h"],["KOR",3,0,"h"],["KAR",3,0,"v"],["KAT",1,0,"h"]],"b":["TAR","TAY","YAR"],"h":6,"x":6},{"l":"ƏRKÜNƏK","w":[["KÜRƏKƏN",4,0,"h"],["KÜRƏK",0,0,"v"],["ÜRƏK",1,0,"h"]],"b":[],"h":5,"x":7},{"l":"ƏRLTƏƏP","w":[["TƏPƏLƏR",3,0,"h"],["TƏPƏ",0,3,"v"],["TƏLƏ",0,1,"v"],["LƏPƏ",1,0,"h"]],"b":["ƏLƏ"],"h":4,"x":7},{"l":"ZUQCUUL","w":[["UCUZLUQ",0,2,"v"],["QUZU",3,0,"h"],["UCUZ",0,0,"h"],["QUL",3,0,"v"]],"b":["ULU"],"h":7,"x":4},{"l":"DROUUSĞ","w":[["DOĞRUSU",0,4,"v"],["SORĞU",6,0,"h"],["UĞUR",3,2,"v"],["OĞRU",4,1,"h"]],"b":["DUR"],"h":7,"x":5},{"l":"QUBÇAÜC","w":[["ÜÇBUCAQ",0,4,"v"],["BUCAQ",6,0,"h"],["QAB",4,0,"v"]],"b":["QAÇ"],"h":7,"x":5},{"l":"ƏTƏRRZU","w":[["ZƏRURƏT",1,0,"h"],["ZƏRƏR",0,5,"v"],["TƏRZ",0,1,"v"]],"b":["ZƏR"],"h":5,"x":7},{"l":"ƏƏÜBRCT","w":[["TƏCRÜBƏ",0,0,"v"],["RÜTBƏ",3,0,"h"],["CÜT",1,2,"v"]],"b":["BƏRƏ"],"h":7,"x":5},{"l":"DUBULUL","w":[["BULUDLU",3,0,"h"],["BULUD",0,3,"v"],["ULU",1,6,"v"]],"b":[],"h":5,"x":7},{"l":"OBTXƏXŞ","w":[["XOŞBƏXT",0,3,"v"],["BƏXT",6,0,"h"],["XOŞ",2,1,"h"]],"b":["BOŞ"],"h":7,"x":4},{"l":"UUNQZUL","w":[["UZUNLUQ",1,0,"h"],["UZUN",0,1,"v"],["QUZU",0,5,"v"],["QUL",3,4,"h"]],"b":["ULU"],"h":4,"x":7},{"l":"ƏRZƏNƏM","w":[["MƏNZƏRƏ",0,3,"v"],["NƏZƏR",6,0,"h"],["MƏNƏ",3,1,"v"],["MƏZƏ",3,1,"h"],["NƏM",1,2,"h"]],"b":["MƏN","ZƏR"],"h":7,"x":5},{"l":"CƏLEGƏR","w":[["GECƏLƏR",1,0,"h"],["CƏRGƏ",0,5,"v"],["GECƏ",1,0,"v"],["GƏL",0,3,"v"],["ELƏ",4,3,"h"]],"b":["ƏLƏ"],"h":5,"x":7},{"l":"LHREZİİ","w":[["ZİREHLİ",0,1,"v"],["ZİREH",6,0,"h"],["ZİL",0,1,"h"]],"b":[],"h":7,"x":5},{"l":"ÜZMÜLÜK","w":[["ÜZÜMLÜK",0,0,"v"],["ZÜLM",1,0,"h"],["ÜZÜK",5,0,"h"],["ÜZÜM",3,2,"v"]],"b":["KÜL"],"h":7,"x":4},{"l":"RAOQMXQ","w":[["QORXMAQ",0,0,"h"],["QORXAQ",0,6,"v"],["QRAM",0,0,"v"],["ORAQ",5,3,"h"],["ARX",2,0,"h"]],"b":["QAR"],"h":6,"x":7},{"l":"RLRƏHƏF","w":[["HƏRFLƏR",3,0,"h"],["FƏHLƏ",0,4,"v"],["HƏRF",0,1,"h"],["HƏLƏ",0,1,"v"],["HƏR",1,6,"v"]],"b":["RƏF","ƏLƏ"],"h":5,"x":7},{"l":"ÖVŞBƏƏN","w":[["BƏNÖVŞƏ",2,0,"h"],["ŞƏNBƏ",0,2,"v"],["NƏVƏ",1,6,"v"],["NÖV",0,4,"v"]],"b":["ŞƏN"],"h":5,"x":7},{"l":"ƏLƏNƏNR","w":[["NƏNƏLƏR",3,0,"h"],["ƏNƏNƏ",0,2,"v"],["NƏNƏ",0,1,"h"]],"b":["ƏLƏ"],"h":5,"x":7},{"l":"KİBÇAAT","w":[["KİTABÇA",2,0,"h"],["KİTAB",0,2,"v"],["TAB",0,4,"v"],["BİÇ",4,2,"h"],["KAT",0,2,"h"]],"b":["ATA"],"h":5,"x":7},{"l":"RTTEOPR","w":[["PORTRET",2,0,"h"],["TORT",0,2,"v"],["TOR",0,2,"h"]],"b":[],"h":4,"x":7},{"l":"GRNƏLCƏ","w":[["GƏNCLƏR",0,4,"v"],["CƏRGƏ",1,0,"h"],["GƏNC",3,1,"h"],["RƏNG",0,1,"v"],["ƏLƏ",5,2,"h"]],"b":["GƏL"],"h":7,"x":5},{"l":"RRƏLŞİE","w":[["ŞEİRLƏR",0,2,"v"],["ŞEİR",2,0,"h"],["ŞİRƏ",6,0,"h"],["ELƏ",4,1,"h"]],"b":["İLƏ"],"h":7,"x":4},{"l":"ZƏƏƏKMB","w":[["BƏZƏMƏK",0,3,"v"],["BƏZƏK",5,0,"h"],["ƏZMƏK",1,0,"h"],["MƏZƏ",3,0,"h"],["BƏZM",0,0,"v"]],"b":["ƏMƏK"],"h":7,"x":5},{"l":"FTENOEL","w":[["TELEFON",0,1,"v"],["NEFT",3,0,"h"],["OTEL",2,3,"v"],["TEL",0,1,"h"]],"b":["TON"],"h":7,"x":4},{"l":"RCLZAAƏ","w":[["CƏZALAR",0,0,"h"],["CƏZA",0,0,"v"],["ZƏR",2,0,"h"],["ALA",0,5,"v"],["ZAL",2,4,"h"]],"b":["ARA"],"h":4,"x":7},{"l":"RANZGÜƏ","w":[["GÜZƏRAN",0,2,"v"],["GÜRZƏ",4,0,"h"],["ZƏNG",6,0,"h"],["GÜN",0,2,"h"],["GƏZ",4,0,"v"],["NAR",0,4,"v"]],"b":["RƏNG","ZƏR"],"h":7,"x":5},{"l":"ULRUAXY","w":[["YUXULAR",0,0,"h"],["YUXU",0,0,"v"],["ULU",3,0,"h"],["ARX",0,5,"v"],["XAL",2,5,"h"]],"b":["YAL","YAR"],"h":4,"x":8},{"l":"IACABQR","w":[["BACARIQ",2,0,"h"],["BACA",1,1,"v"],["BACI",4,0,"h"],["QARA",2,6,"v"],["QARI",1,3,"v"],["ACI",0,5,"v"]],"b":["ARA","ARI","ARIQ","QAB","QAR","QIR"],"h":6,"x":7},{"l":"RƏALƏLL","w":[["LALƏLƏR",4,0,"h"],["ƏLLƏR",0,6,"v"],["LALƏ",0,3,"h"],["LAL",0,3,"v"]],"b":["ƏLƏ"],"h":5,"x":7},{"l":"XİAİYRT","w":[["İXTİYAR",0,0,"v"],["İXTİRA",0,0,"h"],["TARİX",2,0,"h"],["XİYAR",2,4,"v"],["TAY",5,3,"h"],["YAT",4,0,"h"]],"b":["ARX","TAR","YAR"],"h":7,"x":6},{"l":"NƏARƏDM","w":[["MƏRDANƏ",0,3,"v"],["DƏRMAN",0,0,"h"],["MƏDƏN",6,0,"h"],["MƏNA",4,0,"h"],["DƏRƏ",3,1,"v"],["DƏNƏ",3,3,"h"]],"b":["DAM","DAR","DƏM","DƏN","DƏR","MƏDƏ","MƏN","MƏNƏ","MƏRD","NAR","NƏM"],"h":7,"x":7},{"l":"İÇNLƏDİ","w":[["DİLƏNÇİ",0,2,"v"],["DİLÇİ",2,0,"h"],["İNDİ",0,0,"v"],["İÇDİ",0,0,"h"],["DİL",1,4,"v"],["İDİ",6,0,"h"]],"b":["DƏLİ","DƏN","İLƏ"],"h":7,"x":5},{"l":"ƏLÜLKİK","w":[["KÜLƏKLİ",4,0,"h"],["KÜLƏK",0,0,"v"],["ƏLLİ",1,6,"v"],["LÜLƏ",1,3,"h"],["KƏL",2,2,"v"],["KÜL",0,4,"v"]],"b":["İLK","İLƏ"],"h":5,"x":7},{"l":"YTBRAOK","w":[["OKTYABR",0,2,"v"],["AKTYOR",2,0,"h"],["BOYA",5,2,"h"],["KOR",6,0,"h"],["KAR",4,5,"v"],["BOY",0,1,"h"]],"b":["KAT","OBA","ORTA","TAB","TAR","TAY","TOR","TOY","YAR","YAT"],"h":7,"x":6},{"l":"AKSKPRİ","w":[["SKRİPKA",1,0,"h"],["PARK",0,6,"v"],["SAP",1,0,"v"],["PAS",3,0,"h"],["PİR",1,4,"v"]],"b":["KAR"],"h":4,"x":7},{"l":"LİSTİİK","w":[["İSTİLİK",0,3,"v"],["İSTİ",5,0,"h"],["SİL",4,0,"v"],["İKİ",0,1,"h"]],"b":["İLK"],"h":7,"x":4},{"l":"LİƏİKŞÇ","w":[["ŞƏKİLÇİ",1,0,"v"],["ŞƏKİL",1,0,"h"],["İŞÇİ",4,0,"h"],["ÇƏKİ",4,2,"v"],["İLƏ",7,2,"h"],["İKİ",0,2,"v"],["ÇƏK",6,0,"h"]],"b":["KƏL","İLK"],"h":8,"x":5},{"l":"AQMQORU","w":[["QORUMAQ",0,5,"v"],["QURMAQ",0,0,"h"],["QURAQ",6,1,"h"],["QORUQ",2,1,"v"],["MORUQ",0,3,"v"],["ORAQ",4,0,"h"]],"b":["QAR","QRAM","QUM","QUR"],"h":7,"x":6},{"l":"ÇAIQLBI","w":[["BALIQÇI",2,0,"h"],["BALIQ",2,0,"v"],["BIÇAQ",1,6,"v"],["QIL",6,0,"h"],["BAL",4,2,"v"],["ÇAL",0,2,"v"],["QAÇ",2,4,"v"]],"b":["QAB","QAL"],"h":7,"x":7},{"l":"TYƏELİR","w":[["YETƏRLİ",0,2,"v"],["İTLƏR",6,2,"h"],["YETƏR",0,2,"h"],["YERƏ",3,5,"v"],["LİTR",2,0,"h"],["ƏYRİ",4,0,"h"],["YEL",0,0,"v"]],"b":["ELƏ","RƏY","TEL","YER","İLƏ","ƏTİR"],"h":7,"x":7},{"l":"ZAİDİHM","w":[["İZDİHAM",3,0,"h"],["DAHİ",0,0,"v"],["İZAH",0,4,"v"],["DAM",1,6,"v"],["DİZ",0,0,"h"]],"b":["İDİ"],"h":4,"x":7},{"l":"RHTNAAA","w":[["NARAHAT",4,0,"h"],["RAHAT",0,6,"v"],["TAR",2,2,"v"],["NAR",0,4,"h"],["ATA",2,1,"h"]],"b":["ANA","ARA"],"h":5,"x":7},{"l":"NUMALID","w":[["DUMANLI",0,2,"v"],["DUMAN",2,0,"h"],["ALIN",6,0,"h"],["ALDI",0,0,"v"],["DAL",0,2,"h"],["MAL",5,0,"v"]],"b":["DAM","NAL"],"h":8,"x":5},{"l":"RKİLİŞƏ","w":[["KİŞİLƏR",5,0,"h"],["ŞİRƏLİ",0,3,"v"],["İRƏLİ",1,1,"v"],["ŞƏKİL",0,3,"h"],["ŞİRƏ",2,5,"v"],["ƏRİK",3,3,"h"],["İKİ",1,1,"h"]],"b":["KƏL","İLK","İLƏ"],"h":6,"x":8},{"l":"GİƏYTÖR","w":[["GÖYƏRTİ",2,0,"h"],["ƏYRİ",2,3,"v"],["GÖYƏ",2,0,"v"],["ÖRT",4,2,"h"],["GÖR",0,4,"v"],["GÖY",0,2,"v"]],"b":["RƏY","ƏTİR"],"h":6,"x":7},{"l":"ANAYAĞL","w":[["AĞLAYAN",0,0,"v"],["YALAN",4,0,"h"],["AYNA",0,0,"h"],["YAL",2,2,"v"],["AYA",4,3,"v"],["YAN",2,2,"h"],["YAĞ",6,2,"h"]],"b":["ALA","ANA","AĞA","NAL"],"h":7,"x":5},{"l":"APAYTTX","w":[["PAYTAXT",0,4,"v"],["TAXTA",4,0,"h"],["YAXA",1,1,"v"],["YAT",6,2,"h"],["PAY",2,0,"h"],["TAP",0,2,"h"],["TAY",4,0,"v"]],"b":["ATA","AYA"],"h":7,"x":5},{"l":"LSVİİGE","w":[["SEVGİLİ",4,0,"h"],["SEVGİ",0,6,"v"],["SİLGİ",0,4,"v"],["SEV",2,2,"v"],["SEL",2,2,"h"]],"b":["SİL"],"h":5,"x":7},{"l":"ƏRÇKÜƏL","w":[["KÜÇƏLƏR",0,2,"v"],["KÜÇƏ",1,1,"h"],["ƏLƏK",1,4,"v"],["ÜRƏK",6,1,"h"],["ƏLƏ",3,2,"h"],["KÜL",4,0,"h"]],"b":["KƏL","ÇƏK"],"h":7,"x":5},{"l":"LQRAYAA","w":[["QAYALAR",4,0,"h"],["AYAQLAR",0,4,"v"],["AYLAR",0,6,"v"],["QALA",0,3,"h"],["QARA",6,2,"h"],["AYAQ",3,2,"v"]],"b":["ALA","ARA","AYA","QAL","QAR","QAYA","YAL","YAR","YARA"],"h":7,"x":7},{"l":"IAQMNSA","w":[["SINAMAQ",0,2,"v"],["SINMAQ",2,0,"h"],["SINAQ",2,0,"v"],["AMAN",5,0,"h"],["QISA",2,5,"v"],["ASAN",0,1,"h"]],"b":["ANA","QAN"],"h":7,"x":6},{"l":"RAĞUAQB","w":[["QURBAĞA",0,4,"v"],["QARĞA",4,0,"h"],["BURA",6,1,"h"],["BAĞA",1,1,"v"],["BAĞ",2,0,"h"],["QUR",1,3,"h"]],"b":["ARA","AĞA","QAB","QAR","QARA"],"h":7,"x":6},{"l":"LNMASƏA","w":[["SALNAMƏ",2,0,"h"],["ANLAM",0,2,"v"],["SALAM",0,1,"h"],["ASLAN",1,0,"v"],["ASAN",0,4,"v"],["SƏMA",1,6,"v"]],"b":["ALA","ALMA","AMAN","ANA","MAL","MƏN","MƏNA","NAL","NƏM","SAL","SƏN"],"h":6,"x":7},{"l":"ANAZMQU","w":[["UZANMAQ",0,6,"v"],["QAZMA",2,2,"h"],["QAZAN",0,4,"v"],["ZAMAN",4,0,"h"],["AZMAQ",0,0,"h"],["UZAQ",6,3,"h"],["UZAN",3,0,"v"]],"b":["AMAN","ANA","QAN","QAZ","QUM"],"h":7,"x":7},{"l":"AXLARLQ","w":[["XALQLAR",3,0,"h"],["ARXA",0,1,"v"],["XALA",0,5,"v"],["XALQ",0,3,"v"],["ARX",0,1,"h"],["XAL",0,5,"h"],["LAL",0,7,"v"]],"b":["ALA","ARA","QAL","QALA","QAR","QARA"],"h":4,"x":8},{"l":"QULIŞAQ","w":[["UŞAQLIQ",0,4,"v"],["QIŞLAQ",2,0,"h"],["QALIQ",6,0,"h"],["QAŞIQ",2,0,"v"],["QULAQ",4,2,"h"],["UŞAQ",1,2,"v"],["QUŞA",0,3,"h"]],"b":["ALIŞ","ALQIŞ","AŞIQ","QAL","QIL","QIŞ","QUL","QUŞ"],"h":7,"x":7},{"l":"ZLİƏƏRF","w":[["ZƏFƏRLİ",0,1,"v"],["ZƏİFLƏR",3,0,"h"],["ZƏFƏR",1,0,"h"],["ZƏRİF",1,6,"v"],["ZƏİF",0,3,"v"],["ZƏRF",5,3,"h"]],"b":["RƏF","ZİL","ZƏR","İLƏ","ƏLƏ"],"h":7,"x":7},{"l":"RLƏGƏİM","w":[["GƏMİLƏR",0,2,"v"],["GƏLİR",5,1,"h"],["ƏMƏL",1,2,"h"],["GƏMİ",0,4,"v"],["ƏMİ",3,0,"h"],["GƏL",2,0,"v"]],"b":["İLƏ","ƏLƏ"],"h":7,"x":6},{"l":"ZRALIYA","w":[["YAZILAR",0,0,"h"],["YAZLAR",0,0,"v"],["AYILAR",0,5,"v"],["YAZAR",4,2,"h"],["YAZIR",2,2,"h"],["AYRI",4,3,"v"],["ALIR",7,1,"h"]],"b":["ALA","ARA","ARI","AYA","AYI","AYLAR","RAZI","YAL","YAR","YARA","YAZ","YAZI","ZAL"],"h":8,"x":7},{"l":"ƏLHVİSƏ","w":[["HƏVƏSLİ",2,0,"h"],["HƏVƏS",0,2,"v"],["HƏLƏ",0,2,"h"],["HİS",4,0,"h"],["İSƏ",2,6,"v"],["SİL",2,4,"v"]],"b":["İLƏ","ƏLƏ"],"h":5,"x":7},{"l":"OQUĞLRU","w":[["OĞURLUQ",0,4,"v"],["QURĞU",5,0,"h"],["OĞUL",3,1,"v"],["OĞRU",1,3,"h"],["OLUR",3,1,"h"],["QURU",0,6,"v"],["QOL",6,4,"h"]],"b":["QUL","QUR","ULU","UĞUR"],"h":7,"x":7},{"l":"ÇİÇLİƏK","w":[["ÇİÇƏKLİ",0,0,"h"],["ÇİÇƏK",0,0,"v"],["ÇƏKİ",0,2,"v"],["ÇƏK",2,0,"h"],["İLK",0,6,"v"],["İKİ",3,2,"h"]],"b":["KƏL","İLƏ"],"h":5,"x":7},{"l":"RASALTA","w":[["SAATLAR",1,2,"v"],["ATALAR",6,0,"h"],["ATLAR",2,5,"v"],["TARLA",2,1,"h"],["SAAT",4,0,"v"],["ALT",4,4,"h"],["SAL",0,4,"v"],["SAT",4,0,"h"]],"b":["ALA","ARA","ATA","TAR"],"h":8,"x":7},{"l":"QLARIAP","w":[["QAPILAR",0,0,"v"],["QAPALI",0,0,"h"],["PARLAQ",2,0,"h"],["QALIR",2,5,"v"],["PARA",0,2,"v"],["ARPA",5,0,"h"],["QAPI",4,3,"v"]],"b":["ALA","ALIR","ARA","ARI","ARIQ","LAP","QAL","QALA","QAR","QARA","QARI","QARLI","QIL","QIR"],"h":8,"x":6},{"l":"NMAKARO","w":[["MAKARON",4,0,"h"],["KAMAN",1,3,"v"],["ROMAN",2,0,"h"],["AMAN",1,6,"v"],["KOR",0,0,"v"],["ONA",2,1,"v"],["KAR",0,0,"h"]],"b":["ANA","ARA","NAR"],"h":6,"x":7},{"l":"LTƏSKƏİ","w":[["TƏLƏSİK",3,0,"h"],["İSTƏK",0,1,"v"],["KİLSƏ",0,0,"h"],["TƏLƏ",2,3,"v"],["KƏTƏ",5,2,"h"],["TİKƏ",2,5,"v"]],"b":["KƏL","KƏS","SİL","TƏK","İLK","İLƏ","İSƏ","ƏLƏ","ƏLƏK"],"h":6,"x":7},{"l":"İÜNASBM","w":[["MÜNASİB",0,0,"v"],["BİNA",6,0,"h"],["İNAM",4,3,"v"],["SÜNİ",4,0,"h"],["İMAN",1,2,"v"],["MİS",2,2,"h"]],"b":["MİN","SİM"],"h":8,"x":5},{"l":"TYƏSAƏH","w":[["SƏYAHƏT",3,0,"h"],["HƏYAT",2,5,"v"],["HƏYƏT",6,1,"h"],["SAHƏ",0,1,"v"],["HAY",1,0,"h"],["SAY",3,0,"v"],["SAT",2,3,"v"]],"b":["TAY","YAT"],"h":7,"x":7},{"l":"STLALRU","w":[["STULLAR",3,0,"h"],["SULAR",0,5,"v"],["STUL",1,3,"h"],["LAL",3,3,"v"],["ALT",1,1,"v"],["SAT",3,0,"v"]],"b":["SAL","TAR"],"h":6,"x":7},{"l":"ZQLADIA","w":[["AZADLIQ",4,0,"h"],["QALDI",0,5,"v"],["AZAD",1,3,"v"],["QIZA",1,0,"h"],["ZAL",2,3,"h"],["ADA",1,5,"h"],["QIZ",0,1,"v"]],"b":["ALA","ALDI","DAL","QAL","QALA","QAZ","QIL"],"h":5,"x":8},{"l":"ELNYİKİ","w":[["YENİLİK",2,0,"h"],["İLKİN",0,6,"v"],["YENİ",0,3,"h"],["ENLİ",0,4,"v"],["YEL",2,0,"v"],["NEY",2,2,"v"]],"b":["İKİ","İLK"],"h":5,"x":7},{"l":"LQRAOTA","w":[["OTAQLAR",4,0,"h"],["QARTAL",2,6,"v"],["OTLAQ",2,2,"h"],["ORTAQ",0,3,"v"],["QATAR",6,3,"h"],["OTLAR",0,3,"h"],["ATLAR",3,1,"v"]],"b":["ALA","ALT","ARA","ATA","ORAQ","ORTA","OTAQ","QAL","QALA","QAR","QARA","QAT","QOL","TAR","TARLA","TOR"],"h":8,"x":8},{"l":"MDKLİƏR","w":[["MƏRDLİK",5,0,"h"],["DƏMİR",3,0,"v"],["DİLƏK",3,0,"h"],["MƏRD",2,3,"v"],["DƏRİ",0,1,"v"],["ƏRİK",2,6,"v"],["DİK",0,1,"h"],["DƏM",2,5,"h"],["KİM",0,7,"v"]],"b":["DİL","DƏLİ","DƏR","KİMƏ","KƏL","İLK","İLƏ","ƏMİ"],"h":8,"x":8},{"l":"ÇLRİƏKE","w":[["KEÇİLƏR",0,1,"v"],["KEÇİ",0,1,"h"],["ELÇİ",4,0,"h"],["ƏRİK",6,0,"h"],["ÇƏKİ",2,1,"h"],["İLK",4,3,"v"],["ÇƏK",0,3,"v"]],"b":["ELƏ","KƏL","İLƏ"],"h":7,"x":5},{"l":"İLƏMEKŞ","w":[["MEŞƏLİK",0,4,"v"],["ŞƏKİL",6,2,"h"],["MEŞƏ",2,2,"h"],["KİMƏ",0,2,"v"],["ELMİ",4,3,"h"],["ELƏ",3,0,"h"],["KİM",0,2,"h"],["ƏMİ",1,0,"h"]],"b":["KƏL","İLK","İLƏ"],"h":7,"x":7},{"l":"KRNƏDƏL","w":[["KƏNDLƏR",0,7,"v"],["DƏRNƏK",0,2,"h"],["KƏDƏR",6,3,"h"],["KƏND",3,5,"v"],["DƏNƏ",0,2,"v"],["ƏLƏK",3,2,"h"],["DƏN",2,0,"h"],["DƏR",2,0,"v"]],"b":["DƏRƏ","KƏL","ƏLƏ"],"h":7,"x":8},{"l":"DFYILAA","w":[["FAYDALI",0,4,"v"],["FAYDA",2,2,"h"],["DAYI",1,6,"v"],["ALDI",6,1,"h"],["FAL",2,2,"v"],["YAL",4,0,"h"],["AYI",4,4,"h"],["ADA",4,1,"v"]],"b":["ALA","AYA","DAL","YAD"],"h":7,"x":7},{"l":"ƏİRLƏSF","w":[["SƏRFƏLİ",0,5,"v"],["FƏSİL",6,2,"h"],["SƏFƏR",1,2,"h"],["ƏSƏR",0,2,"v"],["RƏF",4,4,"h"],["ƏSR",3,0,"h"],["İSƏ",0,0,"h"]],"b":["SİL","İLƏ","ƏLƏ"],"h":7,"x":7},{"l":"LTSAROD","w":[["DOSTLAR",4,1,"h"],["DOSTA",0,6,"v"],["OTLAR",3,4,"v"],["STOL",2,2,"v"],["DOST",2,0,"h"],["ORTA",7,3,"h"],["SOL",1,5,"h"],["DAR",6,6,"v"]],"b":["ALT","DAL","SAL","SAT","TAR","TOR"],"h":9,"x":8},{"l":"OACAQLR","w":[["QOCALAR",6,0,"h"],["OCAQLAR",0,6,"v"],["ORAQ",3,0,"v"],["OCAQ",3,0,"h"],["QARA",3,3,"v"],["QOCA",0,2,"v"],["QOL",1,1,"h"],["QAR",2,5,"h"]],"b":["ALA","ARA","QAL","QALA"],"h":7,"x":8},{"l":"QUSOLTD","w":[["DOSTLUQ",0,0,"v"],["DOLU",0,0,"h"],["STOL",2,0,"h"],["OLDU",2,2,"v"],["DOST",4,2,"h"],["STUL",3,5,"v"],["SOL",6,3,"h"]],"b":["QOL","QUL"],"h":7,"x":6},{"l":"MRQÇUAU","w":[["UÇURMAQ",0,4,"v"],["UÇMAQ",6,0,"h"],["QURUM",4,0,"h"],["QRAM",3,2,"v"],["QURU",0,1,"h"],["QUM",0,1,"v"],["QUR",2,3,"h"]],"b":["QAR","QAÇ"],"h":7,"x":6},{"l":"ETYAILR","w":[["YERALTI",0,4,"v"],["YATIR",2,0,"h"],["ATIR",1,2,"v"],["ALIR",6,2,"h"],["ALTI",3,4,"h"],["ATLI",0,7,"v"],["TEL",3,6,"v"],["YER",4,0,"h"],["YEL",4,0,"v"]],"b":["ALT","ARI","AYI","AYRI","TAR","TAY","YAL","YAR","YAT"],"h":7,"x":8},{"l":"QLAAQMX","w":[["QALXMAQ",0,0,"h"],["QALMAQ",0,6,"v"],["ALMAQ",0,1,"v"],["XALQ",3,0,"h"],["QALA",3,3,"v"],["ALMA",4,3,"h"],["XALA",6,2,"h"],["QAL",2,4,"h"]],"b":["ALA","MAL","XAL"],"h":7,"x":7},{"l":"ASMRMƏİ","w":[["MƏRASİM",5,0,"h"],["MİSMAR",0,2,"v"],["SƏMA",0,0,"h"],["RƏSM",2,6,"v"],["SİM",0,0,"v"],["MİS",2,0,"h"],["ƏSR",2,4,"h"]],"b":["İSƏ","ƏMİ"],"h":6,"x":7},{"l":"HIAQABL","w":[["BAHALIQ",4,0,"h"],["BAHALI",0,4,"v"],["BALIQ",0,6,"v"],["BALA",1,3,"h"],["QAB",2,0,"v"],["HAL",4,2,"v"],["BAL",6,0,"h"]],"b":["ALA","QAL","QALA","QIL"],"h":7,"x":7},{"l":"MİƏZƏLK","w":[["İZLƏMƏK",0,5,"v"],["KƏLƏM",4,1,"h"],["ƏZMƏK",6,1,"h"],["KƏLMƏ",0,2,"v"],["ƏMƏL",1,0,"h"],["MƏZƏ",0,0,"v"],["ZİL",0,4,"h"]],"b":["KİM","KİMƏ","KƏL","İLK","İLƏ","ƏLƏ","ƏLƏK","ƏMİ","ƏMƏK"],"h":7,"x":7},{"l":"RKATAVD","w":[["KVADRAT",0,2,"v"],["ARVAD",5,2,"h"],["TAVA",2,5,"v"],["DAVA",3,2,"h"],["ATA",2,0,"h"],["KAT",6,0,"h"],["KAR",0,2,"h"],["VAR",4,0,"h"]],"b":["ADA","ARA","DAR","TAR"],"h":7,"x":7},{"l":"AMOQUXT","w":[["TOXUMAQ",2,1,"v"],["OXUMAQ",4,0,"h"],["TOXUMA",2,1,"h"],["TOXUM",0,3,"v"],["OTAQ",0,2,"h"],["ATOM",4,4,"v"],["OXU",6,4,"h"],["QAT",7,0,"h"]],"b":["MAT","QUM","TAM"],"h":9,"x":7},{"l":"ƏİÜŞNGL","w":[["GÜNƏŞLİ",4,1,"h"],["GƏLİŞ",1,7,"v"],["GƏLİN",0,3,"v"],["GÜNƏŞ",0,5,"v"],["GÜLƏŞ",4,1,"v"],["GÜLƏ",1,0,"h"],["ŞƏN",8,1,"h"],["GÜN",0,1,"v"]],"b":["GÜL","GƏL","İLƏ"],"h":9,"x":8},{"l":"ILQARIY","w":[["AYRILIQ",0,2,"v"],["QALIR",6,2,"h"],["QARLI",2,5,"v"],["ALIR",0,2,"h"],["AYRI",2,0,"h"],["AYIQ",2,0,"v"],["QIR",2,5,"h"],["ARI",1,7,"v"]],"b":["ARIQ","AYI","QAL","QAR","QARI","QIL","YAL","YAR"],"h":7,"x":8},{"l":"ALMOAPT","w":[["TOPLAMA",0,2,"v"],["TOPLA",0,2,"h"],["PALTO",0,4,"v"],["LAMPA",6,1,"h"],["ATOM",4,2,"h"],["LAP",2,4,"h"],["TAP",2,0,"h"],["TAM",2,0,"v"]],"b":["ALA","ALMA","ALT","ATA","MAL","MAT"],"h":7,"x":7},{"l":"AIZRILQ","w":[["RAZILIQ",0,3,"v"],["QIZLAR",4,0,"h"],["QIZIL",1,1,"v"],["QALIR",0,5,"v"],["QARLI",6,3,"h"],["ARIQ",0,2,"h"],["RAZI",3,7,"v"],["ZAL",2,3,"h"]],"b":["ALIR","ARI","QAL","QAR","QARI","QAZ","QIL","QIR","QIZ","QIZA"],"h":7,"x":8},{"l":"RSKİDLƏ","w":[["DƏRSLİK",1,0,"h"],["KİLSƏ",0,5,"v"],["DİLƏK",4,2,"h"],["DƏRS",0,1,"v"],["DƏRİ",4,2,"v"],["KƏSR",4,6,"v"],["DİK",7,1,"h"],["KƏS",6,4,"h"]],"b":["DİL","DƏLİ","DƏR","KƏL","SİL","İLK","İLƏ","İSƏ","ƏRİK","ƏSR"],"h":8,"x":7},{"l":"AABKOLS","w":[["KOLBASA",2,0,"v"],["KASA",2,0,"h"],["BOKS",5,0,"h"],["OBA",0,1,"v"],["BOL",0,0,"h"],["KOL",5,2,"v"],["BAL",1,3,"v"],["SOL",7,0,"h"]],"b":["ALA","BALA","SAL"],"h":9,"x":4},{"l":"ŞARUQAL","w":[["UŞAQLAR",0,4,"v"],["QUŞLAR",2,0,"h"],["UŞAQ",1,2,"v"],["QUŞA",2,0,"v"],["ALA",5,4,"h"],["QUŞ",0,3,"h"],["QUL",4,2,"h"],["ARA",3,6,"v"]],"b":["QAL","QALA","QAR","QARA","QUR"],"h":7,"x":7},{"l":"LŞYĞIIA","w":[["YAĞIŞLI",1,4,"v"],["YAŞIL",7,1,"h"],["YAĞLI",4,0,"h"],["YAĞIŞ",2,3,"h"],["AĞIL",0,6,"v"],["YAŞ",0,5,"h"],["YIĞ",4,0,"v"],["YAĞ",6,2,"v"]],"b":["ALIŞ","AYI","YAL"],"h":9,"x":8},{"l":"RQAIŞİL","w":[["İŞIQLAR",5,1,"h"],["QIŞLAR",0,7,"v"],["ALQIŞ",2,3,"h"],["QARLI",1,3,"v"],["İLQAR",4,5,"v"],["QALIR",8,1,"h"],["ŞAİR",3,1,"v"],["İLIQ",0,4,"h"],["İŞIQ",1,0,"h"]],"b":["ALIR","ALIŞ","ARI","ARIQ","AŞIQ","QAL","QAR","QARI","QIL","QIR","QIŞ"],"h":9,"x":8},{"l":"ANYQMOA","w":[["OYANMAQ",2,1,"h"],["OYNAMAQ",2,1,"v"],["YANMAQ",7,0,"h"],["YANAQ",4,4,"v"],["YAMAQ",5,3,"h"],["AMAN",0,6,"v"],["OYAN",0,3,"v"],["OYNA",0,3,"h"],["QOY",5,7,"v"]],"b":["ANA","AYA","AYAQ","AYNA","MAY","ONA","QAN","QAYA","YAN"],"h":9,"x":8},{"l":"UMTRQOA","w":[["OTURMAQ",1,3,"v"],["MORUQ",5,3,"h"],["ORTAQ",1,3,"h"],["ATOM",0,5,"v"],["OTUR",4,0,"h"],["MART",2,0,"h"],["MAT",3,5,"h"],["QAT",1,7,"v"],["TAM",0,0,"v"]],"b":["ORAQ","ORTA","OTAQ","QAR","QRAM","QUM","QUR","TAR","TOR"],"h":8,"x":8},{"l":"KONİFMOR","w":[["MİKROFON",0,0,"h"],["KİNO",0,2,"v"],["MİN",0,0,"v"],["KOR",3,1,"h"]],"b":["KİM"],"h":4,"x":8},{"l":"ƏİLTQİMY","w":[["QİYMƏTLİ",5,0,"h"],["QİYMƏT",0,5,"v"],["QƏM",3,3,"h"],["İLƏ",1,5,"h"]],"b":["ƏMİ"],"h":6,"x":8},{"l":"ÇƏRSLƏRƏ","w":[["SƏRÇƏLƏR",0,1,"v"],["SƏRÇƏ",4,0,"h"],["ƏSƏR",6,1,"h"],["ƏSR",4,4,"v"]],"b":["ƏLƏ"],"h":8,"x":5},{"l":"XİFTLƏMÜ","w":[["MÜXTƏLİF",0,1,"v"],["FİLM",6,0,"h"],["TÜL",1,0,"h"],["ƏMİ",4,1,"h"]],"b":["İLƏ"],"h":8,"x":4},{"l":"ƏƏƏLŞRRH","w":[["ŞƏHƏRLƏR",0,1,"v"],["ŞƏHƏR",1,0,"h"],["HƏLƏ",3,0,"h"],["HƏR",6,0,"h"]],"b":["ƏLƏ"],"h":8,"x":5},{"l":"İBMAƏRHÜ","w":[["MÜHARİBƏ",3,0,"h"],["RAHİB",0,5,"v"],["RƏHM",1,2,"v"],["HƏR",1,0,"h"],["HƏM",1,0,"v"]],"b":["BİR","ƏMİ"],"h":5,"x":8},{"l":"NRİİŞKLİ","w":[["ŞİRİNLİK",1,0,"h"],["ŞİRİN",0,3,"v"],["İLKİN",3,3,"h"],["İKİ",1,6,"v"]],"b":["İLK"],"h":5,"x":8},{"l":"KÜRLÖRƏP","w":[["KÖRPÜLƏR",2,0,"h"],["KÖRPÜ",0,2,"v"],["ÖLKƏ",0,0,"h"],["ÜRƏK",1,7,"v"],["KÜP",1,4,"v"]],"b":["KÜL","KƏL"],"h":5,"x":8},{"l":"ƏLÜKKBÜM","w":[["BÜKÜLMƏK",2,0,"h"],["BÜKMƏK",0,2,"v"],["KÜLƏK",0,4,"v"],["KÜKÜ",0,7,"v"],["BÜK",0,2,"h"]],"b":["KÜL","KƏL"],"h":6,"x":8},{"l":"DKYƏŞÜMÖ","w":[["DÖYÜŞMƏK",0,3,"v"],["DÜŞMƏK",5,0,"h"],["DÖYÜŞ",2,1,"h"],["ÖYÜD",0,0,"h"],["YÜK",4,1,"v"]],"b":["DÜŞ","DƏM"],"h":8,"x":6},{"l":"LLƏÜQRLƏ","w":[["QÜLLƏLƏR",2,0,"h"],["ƏLLƏR",0,5,"v"],["QÜLLƏ",0,1,"h"],["LÜLƏ",0,3,"v"]],"b":["ƏLƏ"],"h":5,"x":8},{"l":"ƏBÜTƏSMS","w":[["TƏBƏSSÜM",0,0,"v"],["MÜSBƏT",7,0,"h"],["SƏBƏT",5,0,"h"],["BƏS",5,2,"v"]],"b":["SƏS"],"h":8,"x":6},{"l":"ULOCXUAR","w":[["OXUCULAR",2,0,"h"],["OXUCU",0,2,"v"],["OLUR",0,4,"v"],["OXU",2,0,"v"],["ULU",4,0,"h"]],"b":["ARX","XAL"],"h":5,"x":8},{"l":"LİÜƏMƏML","w":[["MÜƏLLİMƏ",0,0,"v"],["MÜƏLLİM",6,0,"h"],["LÜLƏ",4,4,"v"],["ƏMƏL",4,2,"v"],["ƏLLİ",4,2,"h"],["ƏLƏ",2,0,"h"]],"b":["İLƏ","ƏMİ"],"h":8,"x":7},{"l":"RRCALƏSU","w":[["CƏSURLAR",3,0,"h"],["SULAR",0,6,"v"],["CƏSUR",1,3,"h"],["ƏSR",1,4,"v"]],"b":["SAL"],"h":5,"x":8},{"l":"DTƏTİQAQ","w":[["TƏDQİQAT",0,3,"v"],["DİQQƏT",3,0,"h"],["DƏQİQ",0,1,"v"],["ADƏT",0,0,"h"]],"b":["QAT"],"h":8,"x":6},{"l":"UNDRUĞÇU","w":[["ÇUĞUNDUR",0,4,"v"],["DURĞUN",3,0,"h"],["UĞUR",3,1,"v"],["NUR",1,2,"v"]],"b":["DUR"],"h":8,"x":6},{"l":"RƏGÖÜKMŞ","w":[["GÖRÜŞMƏK",2,0,"h"],["GÖRMƏK",0,2,"v"],["GÖMRÜK",0,2,"h"],["GÖRÜŞ",2,0,"v"],["KÖMÜR",2,7,"v"],["ÖMÜR",6,4,"h"]],"b":["GÖR","ÜRƏK"],"h":7,"x":8},{"l":"NFLƏRQƏİ","w":[["QƏRƏNFİL",0,4,"v"],["QƏFİL",7,0,"h"],["FƏRQ",0,1,"h"],["RƏF",5,2,"v"],["İLƏ",3,2,"h"]],"b":["ƏLƏ"],"h":8,"x":5},{"l":"ƏRÖƏHLVL","w":[["LÖVHƏLƏR",3,0,"h"],["LÖVHƏ",0,3,"v"],["ƏLLƏR",0,1,"h"],["HƏLƏ",1,0,"v"],["HƏR",1,7,"v"]],"b":["ƏLƏ"],"h":5,"x":8},{"l":"ZAŞARPLA","w":[["AŞPAZLAR",0,0,"h"],["AŞPAZ",0,0,"v"],["ARPA",0,6,"v"],["PARA",0,2,"v"],["ZAL",0,4,"v"],["LAP",2,4,"h"]],"b":["ALA","ARA"],"h":5,"x":8},{"l":"ƏRƏSƏLGR","w":[["ƏSGƏRLƏR",0,3,"v"],["ƏSGƏR",6,0,"h"],["ƏSƏR",4,0,"h"],["ƏLƏ",4,0,"v"],["GƏL",0,2,"h"]],"b":["ƏSR"],"h":8,"x":5},{"l":"LGƏGÜRÜZ","w":[["GÜZGÜLƏR",0,4,"v"],["GÜZGÜ",1,0,"h"],["GÜRZƏ",6,0,"h"],["GÜLƏ",0,1,"v"],["GÜL",5,1,"v"],["GƏZ",3,0,"h"]],"b":["GƏL","ZƏR"],"h":8,"x":5},{"l":"UQNLQOUV","w":[["QOVUNLUQ",2,0,"h"],["QOVUN",0,2,"v"],["ULU",1,5,"v"],["ONU",4,1,"h"],["QUL",0,2,"h"]],"b":["QOL"],"h":5,"x":8},{"l":"ƏCRÖLKƏB","w":[["BÖCƏKLƏR",0,2,"v"],["BÖCƏK",2,0,"h"],["ƏLCƏK",5,1,"h"],["BƏRƏ",7,0,"h"],["BƏRK",0,2,"h"],["ÖLKƏ",3,5,"v"],["BÖL",2,0,"v"]],"b":["KƏL","ƏLƏ","ƏLƏK"],"h":8,"x":6},{"l":"BƏİŞKMİR","w":[["BİŞİRMƏK",3,0,"h"],["BİŞMƏK",0,5,"v"],["ƏRİK",1,1,"v"],["ŞİRƏ",1,4,"h"],["BƏRK",0,7,"v"],["BİR",2,3,"v"],["KİM",5,5,"h"]],"b":["KİMƏ","İKİ","ƏMİ"],"h":6,"x":8},{"l":"ÇKRKİİƏL","w":[["KİÇİKLƏR",0,3,"v"],["KİÇİK",3,0,"h"],["İRƏLİ",5,0,"h"],["ÇƏKİ",1,0,"h"],["ƏRİK",7,2,"h"],["ÇƏK",1,0,"v"],["KƏL",0,3,"h"]],"b":["İKİ","İLK","İLƏ"],"h":8,"x":6},{"l":"ƏAMNƏKRĞ","w":[["NƏĞMƏKAR",0,3,"v"],["KƏMƏR",4,0,"h"],["NƏĞMƏ",0,1,"v"],["MƏNƏ",1,0,"h"],["MƏNA",6,0,"h"],["MƏN",6,0,"v"],["NƏM",8,0,"h"]],"b":["KAR","NAR","ƏMƏK"],"h":9,"x":5},{"l":"NİLZƏƏDR","w":[["DƏNİZLƏR",0,1,"v"],["DƏRİN",0,1,"h"],["NƏZƏR",0,5,"v"],["DƏNİZ",6,0,"h"],["DƏRZİ",2,3,"v"],["NİZƏ",3,0,"h"],["DİZ",2,3,"h"]],"b":["DİL","DƏLİ","DƏN","DƏNƏ","DƏR","DƏRİ","DƏRƏ","ZİL","ZƏR","İLƏ","ƏLƏ"],"h":8,"x":6},{"l":"KƏÖKPRLƏ","w":[["KÖPƏKLƏR",3,0,"h"],["KÖPƏK",0,3,"v"],["ƏLƏK",0,0,"h"],["ÖLKƏ",1,3,"h"],["LƏPƏ",0,6,"v"],["KÖK",2,1,"v"]],"b":["KƏL","ƏLƏ"],"h":5,"x":8},{"l":"LDƏƏRPRƏ","w":[["PƏRDƏLƏR",0,1,"v"],["DƏRƏLƏR",4,0,"h"],["PƏRDƏ",1,0,"h"],["LƏPƏ",3,3,"v"],["DƏRƏ",6,0,"h"]],"b":["DƏR","ƏLƏ"],"h":8,"x":7},{"l":"ÜƏKƏŞMLZ","w":[["ÜZLƏŞMƏK",1,0,"h"],["ÜZMƏK",0,1,"v"],["ƏZMƏK",3,1,"h"],["KƏLMƏ",0,3,"v"],["KƏLƏM",1,7,"v"],["ƏMƏK",0,5,"v"],["ZÜLM",5,4,"h"]],"b":["KÜL","KƏL","MƏZƏ","ƏLƏ","ƏLƏK","ƏMƏL"],"h":6,"x":8},{"l":"QULOQSUY","w":[["SOYUQLUQ",0,0,"v"],["SOYUQ",0,0,"h"],["QOY",4,0,"h"],["QOL",0,4,"v"],["SOL",2,2,"h"],["YOL",4,2,"v"]],"b":["QUL","ULU"],"h":8,"x":5},{"l":"RAŞIQIPT","w":[["TAPŞIRIQ",2,0,"h"],["TAPIR",0,2,"v"],["QAPI",2,7,"v"],["ARIQ",0,4,"v"],["AŞIQ",0,4,"h"],["ATIR",1,0,"v"],["QARI",5,4,"h"]],"b":["ARI","QAR","QAT","QIR","QIŞ","TAP","TAR"],"h":6,"x":8},{"l":"AAYARRSL","w":[["SARAYLAR",0,2,"v"],["SARAY",7,0,"h"],["AYLAR",5,0,"h"],["YARA",2,0,"v"],["SAY",0,2,"h"],["YAL",0,4,"v"],["YAR",2,0,"h"]],"b":["ALA","ARA","AYA","SAL"],"h":8,"x":5},{"l":"BDCMIAAN","w":[["BADIMCAN",0,3,"v"],["BADAM",6,2,"h"],["BACI",0,3,"h"],["ADAM",4,5,"v"],["DANA",2,3,"h"],["BACA",1,0,"h"],["ACI",3,1,"h"],["CAN",0,5,"v"]],"b":["ADA","AMAN","ANA","DAM"],"h":8,"x":7},{"l":"ƏRDRKƏÖL","w":[["ÖRDƏKLƏR",0,1,"v"],["ÖRDƏK",0,1,"h"],["KƏDƏR",0,5,"v"],["DƏRƏ",0,3,"v"],["ƏLƏK",3,3,"h"],["ÖLKƏ",5,0,"h"],["DƏR",2,1,"h"]],"b":["KƏL","ƏLƏ"],"h":8,"x":7},{"l":"LANIŞMRA","w":[["MAŞINLAR",1,5,"v"],["MAŞIN",5,1,"h"],["MARAL",4,2,"v"],["ANLAM",1,1,"h"],["AMAN",7,0,"h"],["MAAŞ",0,1,"v"],["ALIN",0,3,"v"],["ŞAM",6,0,"v"]],"b":["ALA","ALIR","ALIŞ","ALMA","ANA","ARA","ARI","MAL","NAL","NAR"],"h":9,"x":6},{"l":"YİKƏTNEŞ","w":[["YETİŞKƏN",3,0,"h"],["YETKİN",0,5,"v"],["İYNƏ",1,7,"v"],["NİYƏ",1,0,"v"],["YENİ",1,4,"h"],["TƏK",3,2,"v"],["NEY",1,0,"h"]],"b":["TİKƏ","İNƏK","ŞƏN"],"h":6,"x":8},{"l":"ƏƏƏFLTHR","w":[["HƏFTƏLƏR",1,0,"h"],["FƏHLƏ",1,2,"v"],["HƏFTƏ",3,2,"h"],["TƏRƏF",0,6,"v"],["TƏLƏ",5,1,"h"],["HƏLƏ",1,0,"v"],["HƏRF",0,4,"v"]],"b":["HƏR","RƏF","ƏLƏ"],"h":6,"x":8},{"l":"AMUĞARLM","w":[["MUĞAMLAR",4,0,"h"],["MARAL",0,5,"v"],["AĞLAR",0,7,"v"],["MUĞAM",0,0,"v"],["ALMA",1,3,"v"],["MUM",0,0,"h"],["AĞA",1,3,"h"]],"b":["ALA","ARA","MAL"],"h":5,"x":8},{"l":"ŞLMAAICR","w":[["CAMIŞLAR",4,0,"h"],["MARAL",1,1,"v"],["CAMIŞ",2,0,"h"],["ALIR",1,7,"v"],["ALIŞ",3,5,"v"],["MAAŞ",6,2,"h"],["ACI",0,3,"v"],["ARI",0,3,"h"]],"b":["ALA","ALMA","ARA","MAL","ŞAM"],"h":7,"x":8},{"l":"İLDRƏKNİ","w":[["DƏRİNLİK",3,0,"h"],["KƏNDLİ",1,4,"v"],["İRƏLİ",5,1,"h"],["DƏRİN",2,1,"v"],["İLKİN",1,2,"h"],["KƏND",3,7,"v"],["İNDİ",0,6,"v"]],"b":["DİK","DİL","DİLƏK","DƏLİ","DƏN","DƏR","DƏRİ","KƏL","İDİ","İKİ","İLK","İLƏ","İNƏK","ƏRİK"],"h":7,"x":8},{"l":"QZAALIYM","w":[["YAZILMAQ",1,0,"h"],["YAZMAQ",0,1,"v"],["YAZIQ",0,6,"v"],["LAZIM",3,3,"h"],["QAZMA",5,1,"h"],["AZMAQ",3,4,"v"],["ALMAQ",7,0,"h"]],"b":["ALA","ALMA","AYA","AYAQ","AYI","AYIQ","MAL","MAY","QAL","QALA","QAYA","QAZ","QIL","QIZ","QIZA","YAL","YAMAQ","YAZ","YAZI","ZAL"],"h":8,"x":8},{"l":"KƏİDƏYMŞ","w":[["DƏYİŞMƏK",0,2,"v"],["ƏYMƏK",2,1,"h"],["MƏDƏ",5,2,"h"],["KİMƏ",2,5,"v"],["DİK",0,2,"h"],["DƏM",5,4,"v"],["DİŞ",4,0,"h"]],"b":["KİM","ƏMİ","ƏMƏK"],"h":8,"x":6},{"l":"LAAXQMOY","w":[["YOXLAMAQ",0,5,"v"],["YAXMAQ",7,0,"h"],["ALMAQ",4,2,"h"],["OLMAQ",1,2,"v"],["YOLA",2,0,"h"],["YAXA",2,0,"v"],["YOL",1,4,"h"]],"b":["ALA","ALMA","AYA","AYAQ","MAL","MAY","QAL","QALA","QAYA","QOL","QOY","XAL","XALA","XALQ","YAL","YAMAQ"],"h":8,"x":7},{"l":"AQLAOTPM","w":[["TOPLAMAQ",0,3,"v"],["TOPLAMA",2,1,"h"],["TAPMAQ",1,7,"v"],["TOPLA",2,1,"v"],["LAMPA",5,1,"h"],["ATMAQ",2,5,"v"],["PALTO",0,0,"h"]],"b":["ALA","ALMA","ALMAQ","ALT","ATA","ATOM","LAP","MAL","MAT","OLMAQ","OTAQ","OTLAQ","QAL","QALA","QAT","QOL","TAM","TAP"],"h":8,"x":8},{"l":"AMIQARQŞ","w":[["QARIŞMAQ",0,1,"v"],["QARIŞQA",1,0,"h"],["QIRMAQ",7,1,"h"],["QAŞIQ",3,6,"v"],["MAAŞ",5,1,"h"],["ŞAM",5,4,"v"],["QIR",0,3,"v"],["QIŞ",3,0,"h"]],"b":["ARA","ARI","ARIQ","AŞIQ","QAR","QARA","QARI","QRAM"],"h":8,"x":7},{"l":"RAMHLAIN","w":[["MAHNILAR",0,4,"v"],["MAHNI",2,2,"h"],["MARAL",2,2,"v"],["ANLAM",5,2,"h"],["HARAM",0,0,"h"],["HAMI",0,0,"v"],["ALIN",0,6,"v"]],"b":["ALA","ALIR","ALMA","AMAN","ANA","ARA","ARI","HAL","MAL","NAL","NAR"],"h":8,"x":7},{"l":"TRAQRLAA","w":[["QATARLAR",0,3,"v"],["ATALAR",5,0,"h"],["TARLAR",1,0,"v"],["QARLAR",0,5,"v"],["QARTAL",7,1,"h"],["TARLA",3,2,"h"],["QATAR",1,2,"h"]],"b":["ALA","ALT","ARA","ATA","ATLAR","QAL","QALA","QAR","QARA","QAT","TAR"],"h":8,"x":7},{"l":"ÇKREİMKƏ","w":[["KEÇİRMƏK",0,0,"v"],["KEÇMƏK",7,0,"h"],["İÇMƏK",3,0,"h"],["ƏRİK",4,5,"v"],["KİMƏ",1,2,"v"],["KEÇİ",1,2,"h"],["KİM",5,3,"v"],["ÇİM",0,5,"v"]],"b":["ÇƏK","ÇƏKİ","ƏMİ"],"h":8,"x":6},{"l":"LUHRAQÜQ","w":[["HÜQUQLAR",0,4,"v"],["QULAQ",2,0,"h"],["HÜQUQ",4,0,"h"],["QURAQ",4,2,"v"],["HAQQ",4,0,"v"],["HAL",0,2,"v"],["RUH",0,0,"h"],["QUR",6,0,"h"]],"b":["QAL","QAR","QUL"],"h":9,"x":5},{"l":"ƏRLÜÜLGC","w":[["GÜCLÜLƏR",0,4,"v"],["GÜLLƏR",6,0,"h"],["GÜCLÜ",3,2,"v"],["GÜLLƏ",3,2,"h"],["LÜLƏ",0,6,"v"],["GÜL",0,4,"h"]],"b":["GÜLƏ","GƏL"],"h":8,"x":7},{"l":"İMƏSNLİK","w":[["SİLİNMƏK",0,3,"v"],["SİLMƏK",5,0,"h"],["KİMİN",1,0,"h"],["NƏSİL",3,0,"h"],["KİLSƏ",7,3,"h"],["SİNƏ",0,1,"v"],["SƏN",5,0,"v"]],"b":["KİM","KİMƏ","KƏL","KƏS","MİN","MİS","MƏN","NƏM","SİL","SİM","İKİ","İLK","İLKİN","İLƏ","İNƏK","İSƏ","ƏMİ"],"h":8,"x":8},{"l":"RRƏLVİZƏ","w":[["ZİRVƏLƏR",0,4,"v"],["ZƏRƏRLİ",7,0,"h"],["ZİRVƏ",2,2,"h"],["ZƏRƏR",1,6,"v"],["ZƏR",5,2,"v"],["ZİL",5,2,"h"]],"b":["İLƏ","ƏLƏ"],"h":8,"x":7},{"l":"ÜVƏMKGNƏ","w":[["GÜVƏNMƏK",0,2,"v"],["GÜVƏN",2,0,"h"],["MƏNƏ",4,0,"h"],["NƏVƏ",6,1,"h"],["GÜN",0,4,"v"],["NƏM",5,4,"v"]],"b":["MƏN","ƏMƏK"],"h":8,"x":5},{"l":"LBRCOAAR","w":[["CORABLAR",0,2,"v"],["CORAB",7,0,"h"],["BORC",4,0,"v"],["BALA",3,1,"h"],["BACA",0,0,"h"],["BOL",0,0,"v"],["OBA",1,4,"v"]],"b":["ALA","ARA","BAL"],"h":8,"x":5},{"l":"IMATAQQY","w":[["QAYITMAQ",4,0,"h"],["YATMAQ",2,4,"v"],["QAYMAQ",2,2,"v"],["YAMAQ",6,1,"h"],["QATIQ",4,7,"v"],["QAYIQ",2,2,"h"],["ATMAQ",0,0,"v"],["AYIQ",0,0,"h"]],"b":["ATA","AYA","AYAQ","AYI","MAT","MAY","QAT","QAYA","TAM","TAY","YAT"],"h":9,"x":8},{"l":"AÜSMƏİHB","w":[["MÜSAHİBƏ",4,0,"h"],["SAHİB",3,3,"v"],["HƏBS",7,1,"h"],["SAHƏ",1,7,"v"],["SƏMA",2,4,"h"],["HİS",0,4,"v"],["SİM",2,0,"v"],["BƏS",4,6,"v"],["HƏM",0,4,"h"]],"b":["MİS","İSƏ","ƏMİ"],"h":8,"x":8},{"l":"GLVESRƏİ","w":[["SEVGİLƏR",0,4,"v"],["EVLƏR",7,0,"h"],["SEVGİ",4,0,"h"],["SEVİR",2,2,"h"],["VERGİ",0,6,"v"],["SEV",0,4,"h"],["SEL",3,1,"v"]],"b":["ELƏ","EVƏ","GƏL","GƏLİR","SİL","VER","İLƏ","İSƏ","ƏSR"],"h":8,"x":7},{"l":"QXMADRIA","w":[["DARIXMAQ",2,0,"h"],["XIRDA",2,4,"v"],["QRAM",6,2,"h"],["ARXA",4,3,"h"],["QIRX",0,2,"v"],["ADAM",2,6,"v"],["ADA",1,0,"v"],["DAM",0,5,"v"],["DAR",0,5,"h"]],"b":["ARA","ARI","ARIQ","ARX","QAR","QARA","QARI","QIR"],"h":7,"x":8},{"l":"SLBAIIQK","w":[["KASIBLIQ",1,0,"v"],["BALIQ",5,0,"h"],["KASIB",1,0,"h"],["QISA",4,3,"v"],["QAB",8,0,"h"],["QIL",0,3,"v"],["SAL",3,0,"h"]],"b":["BAL","QAL"],"h":9,"x":5},{"l":"RAQAÇLIB","w":[["BIÇAQLAR",0,4,"v"],["ALÇAQ",4,0,"h"],["QAÇIR",3,0,"v"],["BIÇAQ",2,2,"v"],["ÇIRAQ",1,3,"h"],["ÇALIR",0,6,"v"],["AÇIR",3,4,"h"],["AÇAR",6,4,"h"]],"b":["ALA","ALIR","ALÇA","ARA","ARI","ARIQ","BAL","BALA","BALIQ","QAB","QAL","QALA","QALIR","QAR","QARA","QARI","QARLI","QAÇ","QIL","QIR","ÇAL"],"h":8,"x":8},{"l":"RDƏFŞƏAT","w":[["TƏRƏFDAŞ",0,1,"v"],["DƏFTƏR",5,1,"h"],["ŞƏRƏF",3,6,"v"],["ŞƏFA",7,1,"h"],["ŞƏRF",2,3,"v"],["DƏFƏ",3,0,"h"],["ATƏŞ",0,0,"h"]],"b":["ADƏT","DAR","DAŞ","DƏR","DƏRƏ","RƏF","TAR","TƏRƏF"],"h":8,"x":7},{"l":"YMRLAAAC","w":[["YAMACLAR",2,0,"h"],["MARAL",2,2,"v"],["YAMAC",2,0,"v"],["AYLAR",5,2,"h"],["YARMA",0,7,"v"],["MAL",0,5,"v"],["MAY",0,5,"h"],["YAR",4,5,"v"]],"b":["ALA","ALMA","ARA","AYA","YAL","YARA"],"h":7,"x":8},{"l":"NQLADIRA","w":[["QADINLAR",0,3,"v"],["DIRNAQ",4,0,"h"],["QARLI",7,1,"h"],["QARIN",4,5,"v"],["QALDI",2,0,"h"],["QALIN",1,1,"v"],["QANAD",0,3,"h"],["DANA",0,7,"v"]],"b":["ADA","ALA","ALDI","ALIN","ALIR","ANA","ARA","ARI","ARIQ","DAL","DAR","NAL","NAR","QAL","QALA","QALIR","QAN","QAR","QARA","QARI","QIL","QIR"],"h":9,"x":8},{"l":"ÜƏRSÜMNK","w":[["SÜRÜNMƏK",0,3,"v"],["SÜRMƏK",5,0,"h"],["SÜMÜK",1,5,"v"],["KÜRSÜ",2,1,"h"],["KÜRÜ",2,1,"v"],["NƏSR",0,1,"h"],["SÜR",5,0,"v"]],"b":["KƏS","KƏSR","MƏN","NƏM","RƏSM","SƏN","ÜRƏK","ƏSR"],"h":8,"x":6},{"l":"SİANRNAL","w":[["İNSANLAR",4,0,"h"],["ASLAN",0,1,"v"],["İNSAN",0,4,"v"],["ASAN",2,3,"h"],["İLAN",0,4,"h"],["NAR",0,0,"h"],["SİL",4,2,"v"],["NAL",6,0,"h"],["ANA",4,6,"v"]],"b":["ALA","ARA","SAL"],"h":7,"x":8},{"l":"KLRAARNE","w":[["EKRANLAR",2,0,"h"],["NARLAR",0,7,"v"],["EKRAN",1,1,"v"],["KANAL",4,0,"h"],["ELAN",0,4,"h"],["NAL",2,4,"v"],["ANA",4,3,"v"],["KAR",5,5,"h"]],"b":["ALA","ARA","NAR"],"h":7,"x":8},{"l":"LOQUARŞN","w":[["QONŞULAR",1,5,"v"],["QUŞLAR",8,0,"h"],["QOŞUN",3,1,"h"],["ONLAR",6,3,"h"],["QONŞU",0,3,"v"],["ORQAN",1,3,"h"],["QOŞA",3,1,"v"],["NUR",4,7,"v"]],"b":["NAL","NAR","OLUR","ONA","ONU","ORAQ","QAL","QAN","QAR","QOL","QUL","QUR","QUŞ","QUŞA","UŞAQ"],"h":9,"x":8},{"l":"ƏBSƏTRLƏ","w":[["SƏBƏTLƏR",0,3,"v"],["TƏLƏBƏ",6,0,"h"],["SƏBƏT",3,0,"h"],["SƏRT",3,0,"v"],["TƏLƏ",1,0,"h"],["BƏRƏ",0,1,"v"],["SƏBR",0,3,"h"],["BƏS",0,5,"v"]],"b":["ƏLƏ","ƏSR","ƏSƏR"],"h":8,"x":7},{"l":"VLCBAAAR","w":[["CAVABLAR",2,0,"h"],["BALACA",0,5,"v"],["CAVAB",1,1,"v"],["BALA",5,4,"h"],["BACA",1,3,"v"],["ALA",4,1,"h"],["VAR",0,7,"v"]],"b":["ARA","BAL"],"h":6,"x":8},{"l":"BTRMİƏİK","w":[["BİTİRMƏK",0,3,"v"],["İTİRMƏK",4,0,"h"],["TƏBRİK",0,1,"h"],["ƏTİR",6,3,"h"],["BƏRK",7,0,"h"],["TİKƏ",4,1,"v"],["TƏRK",2,3,"h"],["TƏK",0,1,"v"]],"b":["BİR","KİM","KİMƏ","İKİ","ƏMİ","ƏRİK"],"h":8,"x":7},{"l":"NALQRAUN","w":[["QANUNLAR",0,4,"v"],["QANUN",2,0,"h"],["QALA",2,0,"v"],["QUL",5,2,"h"],["QUR",5,2,"v"],["NUR",7,0,"h"],["QAN",0,2,"v"]],"b":["ALA","ANA","ARA","NAL","NAR","QAL","QAR","QARA"],"h":8,"x":5},{"l":"DƏƏTAŞNV","w":[["VƏTƏNDAŞ",2,0,"h"],["VƏTƏN",0,2,"v"],["DƏNƏ",0,4,"v"],["NƏVƏ",0,0,"v"],["DƏVƏ",0,4,"h"],["ATƏŞ",2,6,"v"],["DAŞ",5,4,"h"]],"b":["ADƏT","DƏN","ŞƏN"],"h":6,"x":8},{"l":"QĞMŞIYIA","w":[["YIĞIŞMAQ",2,0,"h"],["YIĞMAQ",2,0,"v"],["QAYIŞ",7,0,"h"],["QAYĞI",2,7,"v"],["YAĞIŞ",4,3,"v"],["AYIQ",4,2,"h"],["YAŞ",0,4,"v"],["YAĞ",0,2,"v"],["YIĞ",0,4,"h"]],"b":["AYI","AŞIQ","MAY","QIŞ","ŞAM"],"h":9,"x":8},{"l":"MƏSKƏLƏT","w":[["TƏLƏSMƏK",3,0,"h"],["MƏSƏLƏ",0,3,"v"],["KƏLƏM",5,0,"h"],["KƏLMƏ",1,2,"h"],["KƏTƏ",0,6,"v"],["KƏS",3,7,"v"],["TƏK",3,0,"v"]],"b":["KƏL","TƏLƏ","ƏLƏ","ƏLƏK","ƏMƏK","ƏMƏL"],"h":6,"x":8},{"l":"MƏBKÜLŞÖ","w":[["BÖLÜŞMƏK",5,0,"h"],["BÖLMƏK",0,7,"v"],["BÖLÜM",1,5,"v"],["BÖLMƏ",3,2,"v"],["ÖLÜM",3,4,"h"],["ŞÖLƏ",5,4,"v"],["BÜK",5,0,"v"]],"b":["BÖL","KÜL","KƏL","ÖLKƏ"],"h":9,"x":8},{"l":"ƏLBÜÖKRY","w":[["BÖYÜKLƏR",2,0,"h"],["YÜKLƏR",0,4,"v"],["BÖYRƏK",5,1,"h"],["BÖYÜK",0,2,"h"],["RƏY",2,7,"v"],["BƏY",0,2,"v"],["YÜK",5,3,"v"],["BÖL",2,0,"v"],["BÜK",5,1,"v"]],"b":["BƏRK","KÜL","KƏL","ÖLKƏ","ÜRƏK"],"h":8,"x":8},{"l":"RĞLŞYIAA","w":[["YAĞIŞLAR",4,0,"h"],["YAŞLAR",3,6,"v"],["AYILAR",8,1,"h"],["YAĞLI",6,3,"h"],["YARIŞ",0,4,"v"],["YAŞIL",1,3,"h"],["AŞAĞI",2,1,"v"]],"b":["ALA","ALIR","ALIŞ","ARA","ARI","AYA","AYI","AYLAR","AYRI","AĞA","AĞIL","AĞIR","AĞLAR","AĞRI","YAL","YAR","YARA","YAĞ","YAĞIŞ","YAŞ","YAŞA","YIĞ"],"h":9,"x":8},{"l":"RLPLİSƏO","w":[["POLİSLƏR",2,0,"h"],["PİSLƏR",1,3,"v"],["İLLƏR",5,0,"h"],["POLİS",2,0,"v"],["ƏLLİ",1,5,"v"],["PİR",0,7,"v"],["İSƏ",4,5,"h"]],"b":["SOL","SİL","İLƏ","ƏSR"],"h":7,"x":8},{"l":"LƏGLƏZRÖ","w":[["GÖZƏLLƏR",2,0,"h"],["GÖZLƏR",0,2,"v"],["GÖLLƏR",0,2,"h"],["GÖZƏL",2,0,"v"],["ƏLLƏR",2,6,"v"],["GÖR",6,4,"h"],["GÖZ",6,4,"v"],["GƏZ",8,2,"h"],["GÖL",4,4,"h"]],"b":["GƏL","ZƏR","ƏLƏ"],"h":9,"x":8},{"l":"ARARLTET","w":[["TEATRLAR",0,3,"v"],["TARLAR",5,0,"h"],["ATLAR",1,5,"v"],["TARLA",7,1,"h"],["TEATR",0,0,"h"],["TEL",3,3,"h"],["TAR",0,0,"v"],["ATA",3,1,"v"]],"b":["ALA","ALT","ARA"],"h":8,"x":6},{"l":"ITAAQSLM","w":[["SATILMAQ",1,0,"v"],["SATMAQ",1,0,"h"],["ATMAQ",7,0,"h"],["SALAM",4,3,"v"],["SAAT",5,2,"h"],["ATLI",0,2,"v"],["ALTI",3,5,"v"]],"b":["ALA","ALMA","ALMAQ","ALT","ATA","MAL","MAT","QAL","QALA","QAT","QIL","QISA","SAL","SAT","TAM"],"h":9,"x":6},{"l":"NYMQAIAL","w":[["YANILMAQ",5,0,"h"],["ALINMAQ",0,6,"v"],["YANMAQ",0,2,"h"],["YALAN",3,2,"h"],["YANIQ",2,3,"v"],["YANAQ",4,1,"v"],["QALIN",8,1,"h"]],"b":["ALA","ALIN","ALMA","ALMAQ","AMAN","ANA","ANLAM","AYA","AYAQ","AYI","AYIQ","AYNA","MAL","MAY","NAL","QAL","QALA","QAN","QAYA","QIL","YAL","YAMAQ","YAN"],"h":9,"x":8},{"l":"RŞYAILAX","w":[["YAXŞILAR",2,0,"h"],["AYILAR",0,4,"v"],["YAŞLAR",4,0,"h"],["YARIŞ",0,7,"v"],["XAŞIL",2,2,"v"],["YAXŞI",4,0,"v"],["XALI",6,0,"h"],["YAŞA",0,1,"h"]],"b":["ALA","ALIR","ALIŞ","ARA","ARI","ARX","ARXA","AYA","AYI","AYLAR","AYRI","XAL","XALA","YAL","YAR","YARA","YAXA","YAŞ","YAŞIL","YIX"],"h":9,"x":8},{"l":"ĞALARLNO","w":[["OĞLANLAR",2,0,"h"],["ONLAR",1,4,"v"],["AĞLAR",5,0,"h"],["OĞLAN",2,0,"v"],["ONA",0,6,"v"],["LAL",0,2,"v"],["ARA",4,4,"h"],["AĞA",4,6,"v"],["NAR",6,5,"h"]],"b":["ALA","ANA","NAL"],"h":7,"x":8},{"l":"AŞYTMAQA","w":[["YAŞATMAQ",5,0,"h"],["YAŞAMAQ",0,3,"v"],["TAMAŞA",0,6,"v"],["YATMAQ",3,2,"h"],["ATMAQ",1,3,"h"],["YAŞA",4,1,"v"],["TAY",0,1,"h"],["YAŞ",7,0,"h"]],"b":["ATA","AYA","AYAQ","MAAŞ","MAT","MAY","QAT","QAYA","TAM","YAMAQ","YAT","ŞAM"],"h":8,"x":8},{"l":"ASRYTENB","w":[["SENTYABR",0,2,"v"],["TAY",3,2,"h"],["YER",3,4,"v"],["SAT",0,2,"h"],["TAR",7,0,"h"],["EYB",4,4,"h"],["TAB",2,6,"v"],["YAN",2,0,"h"],["NEY",0,0,"v"],["SAY",4,0,"h"]],"b":["NAR","YAR","YAT"],"h":8,"x":7},{"l":"LÇBĞAAAR","w":[["BAĞÇALAR",0,3,"v"],["BAĞLAR",2,1,"h"],["BAĞÇA",6,2,"h"],["AĞLAR",4,0,"h"],["AÇAR",4,6,"v"],["ALÇA",4,0,"v"],["BAĞA",0,3,"h"],["BAĞ",2,1,"v"]],"b":["ALA","ARA","AĞA","BAL","BALA","ÇAL"],"h":8,"x":7},{"l":"MAIADQŞN","w":[["DANIŞMAQ",0,5,"v"],["DAŞIMAQ",6,0,"h"],["ŞAMDAN",2,1,"v"],["DAŞQIN",2,3,"v"],["DANIŞ",2,3,"h"],["MAŞIN",0,7,"v"],["QANAD",0,1,"h"],["DAŞA",3,0,"h"]],"b":["ADA","ADAM","AMAN","ANA","AŞIQ","DAM","DANA","DAŞ","MAAŞ","QAN","QIŞ","ŞAM"],"h":8,"x":8},{"l":"YAILPRAZ","w":[["PAYIZLAR",0,5,"v"],["YAZILAR",1,0,"h"],["YARPIZ",1,0,"v"],["YAZLAR",5,2,"h"],["PAYLAR",3,2,"v"],["PAYIZ",3,2,"h"],["YAZAR",7,1,"h"]],"b":["ALA","ALIR","ARA","ARI","ARPA","AYA","AYI","AYILAR","AYLAR","AYRI","LAP","PARA","PAY","RAZI","YAL","YAR","YARA","YAZ","YAZI","YAZIR","ZAL"],"h":9,"x":8},{"l":"LAOYRUQT","w":[["TOYUQLAR",0,2,"v"],["TOYUQ",2,0,"h"],["OTLAQ",1,0,"v"],["ORTAQ",7,1,"h"],["QOYUR",4,2,"h"],["OLUR",1,6,"v"],["YOLA",4,4,"v"],["OTUR",0,1,"h"],["TOY",1,5,"h"]],"b":["ALT","ORAQ","ORTA","OTAQ","OTLAR","QAL","QAR","QAT","QOL","QOY","QUL","QUR","TAR","TAY","TOR","YAL","YAR","YAT","YOL"],"h":8,"x":8},{"l":"KÇƏLKƏMİ","w":[["ÇƏKİLMƏK",0,2,"v"],["ÇƏKMƏK",0,2,"h"],["ƏMƏKÇİ",0,6,"v"],["MİLÇƏK",3,1,"h"],["ƏKMƏK",7,1,"h"],["ÇƏKMƏ",3,4,"v"],["İÇMƏK",5,0,"h"],["ÇİM",4,0,"v"]],"b":["KİM","KİMƏ","KƏL","KƏLMƏ","KƏLƏM","ÇƏK","ÇƏKİ","İLK","İLƏ","ƏLƏ","ƏLƏK","ƏMİ","ƏMƏK","ƏMƏL"],"h":8,"x":8},{"l":"QAIMILXY","w":[["YIXILMAQ",2,0,"h"],["YIXMAQ",2,0,"v"],["XALQ",2,2,"v"],["AYIQ",2,6,"v"],["XALI",4,0,"h"],["MAL",0,4,"v"],["AYI",0,1,"v"],["XAL",0,0,"h"],["YIX",4,5,"h"],["MAY",0,4,"h"]],"b":["QAL","QIL","YAL"],"h":8,"x":8},{"l":"AALUQLBR","w":[["BULAQLAR",2,0,"h"],["BULAQ",2,0,"v"],["QARA",2,4,"v"],["BURA",4,2,"h"],["QAL",6,0,"h"],["LAL",1,6,"v"],["BAL",4,2,"v"],["QUL",0,2,"v"],["QAR",0,2,"h"]],"b":["ALA","ARA","BALA","QAB","QALA","QUR"],"h":7,"x":8},{"l":"SAKTƏBƏR","w":[["BƏSTƏKAR",1,2,"v"],["SƏBƏT",1,0,"h"],["TƏKƏR",1,4,"v"],["SƏRT",8,0,"h"],["KƏSR",5,1,"h"],["KƏTƏ",3,4,"h"],["TƏRK",3,6,"v"],["BƏRƏ",0,7,"v"],["SƏBR",1,0,"v"],["TAB",0,5,"h"]],"b":["BƏRK","BƏS","KAR","KAT","KƏS","SAT","TAR","TƏK","ƏSR","ƏSƏR"],"h":9,"x":8},{"l":"QAŞRLQAI","w":[["QAŞIQLAR",0,0,"h"],["QARIŞQA",0,4,"v"],["QIŞLAR",4,2,"h"],["QIŞLAQ",6,0,"h"],["QALIQ",0,0,"v"],["QAŞIQ",4,2,"v"],["QALIR",8,2,"h"],["ARIQ",3,7,"v"]],"b":["ALA","ALIR","ALIŞ","ALQIŞ","ARA","ARI","AŞIQ","QAL","QALA","QAR","QARA","QARI","QARLI","QIL","QIR","QIŞ"],"h":9,"x":8},{"l":"ƏƏVEMYRL","w":[["MEYVƏLƏR",0,3,"v"],["EVLƏR",6,0,"h"],["MEYVƏ",3,1,"v"],["YERƏ",4,0,"h"],["YEM",0,1,"h"],["VER",3,3,"h"],["RƏY",3,5,"v"],["EVƏ",1,3,"h"]],"b":["ELƏ","YEL","YER","ƏLƏ","ƏMƏL"],"h":8,"x":6},{"l":"CYAQIINĞ","w":[["YIĞINCAQ",4,0,"h"],["QAYĞI",0,3,"v"],["YIĞIN",2,3,"h"],["YANIQ",0,7,"v"],["YIĞ",0,5,"v"],["YAĞ",4,0,"v"],["CAN",4,5,"v"],["ACI",2,1,"v"]],"b":["AYI","AYIQ","QAN","YAN"],"h":7,"x":8},{"l":"UTATUQML","w":[["TUTULMAQ",0,3,"v"],["TUTMAQ",5,0,"h"],["TUTUM",3,0,"h"],["TAM",0,3,"h"],["ALT",1,0,"v"],["QUM",5,5,"v"],["TUT",5,0,"v"],["MAT",0,5,"v"],["ULU",3,1,"v"]],"b":["MAL","QAL","QAT","QUL"],"h":8,"x":6},{"l":"NBÇROALA","w":[["ÇOBANLAR",0,2,"v"],["ANBAR",6,2,"h"],["ONLAR",2,6,"v"],["ÇOBAN",0,2,"h"],["AÇAR",3,0,"h"],["ALÇA",3,0,"v"],["ÇAL",5,0,"h"],["ONA",3,5,"h"],["OBA",5,4,"v"],["BOL",0,4,"v"]],"b":["ALA","ANA","ARA","BAL","BALA","NAL","NAR"],"h":8,"x":8},{"l":"RQƏMAHNƏ","w":[["QƏHRƏMAN",0,2,"v"],["RƏQƏM",1,1,"h"],["RƏHM",0,4,"v"],["MƏNA",5,2,"h"],["MƏNƏ",7,0,"h"],["QAN",4,5,"v"],["HƏM",5,0,"v"],["HƏR",3,0,"h"],["QƏM",4,5,"h"],["MƏN",4,7,"v"]],"b":["NAR","NƏM","QAR","QRAM"],"h":8,"x":8},{"l":"UROLUQDĞ","w":[["DOĞRULUQ",1,1,"v"],["OĞURLUQ",2,1,"h"],["QURDU",8,1,"h"],["QURĞU",2,7,"v"],["OĞRU",5,5,"v"],["DOLU",0,5,"v"],["OĞUL",0,3,"v"],["QURD",5,0,"h"],["OLDU",0,3,"h"]],"b":["DUR","OLUR","QOL","QUL","QUR","QURU","ULU","UĞUR"],"h":9,"x":8},{"l":"IMARLQEM","w":[["MEMARLIQ",0,4,"v"],["QARLI",4,2,"h"],["MEMAR",2,2,"h"],["QALIR",4,2,"v"],["QARI",7,4,"h"],["QRAM",0,1,"h"],["ALIR",5,7,"v"],["QIR",0,6,"v"],["ARI",8,1,"h"],["QIL",6,0,"h"]],"b":["ARIQ","MAL","QAL","QAR"],"h":9,"x":8},{"l":"KŞLRƏİPİ","w":[["PİŞİKLƏR",1,0,"h"],["KİŞİLƏR",0,3,"v"],["ŞİRƏLİ",5,0,"h"],["İRƏLİ",1,1,"v"],["ŞƏKİL",3,0,"h"],["PİŞİK",4,5,"v"],["ŞİRƏ",5,0,"v"],["İPƏK",8,2,"h"],["PİR",4,5,"h"]],"b":["KƏL","İKİ","İLK","İLƏ","ƏRİK"],"h":9,"x":8},{"l":"RKLNÜDAA","w":[["DÜKANLAR",1,4,"v"],["KANAL",6,0,"h"],["DÜKAN",2,2,"v"],["DANA",1,4,"h"],["DAR",8,2,"h"],["KAR",3,4,"h"],["DAL",0,7,"v"],["KÜL",6,0,"v"],["NAL",5,4,"h"]],"b":["ADA","ALA","ANA","ARA","NAR"],"h":9,"x":8},{"l":"MAQLAĞAB","w":[["BAĞLAMAQ",2,0,"h"],["AĞLAMAQ",2,1,"v"],["ALMAQ",2,4,"v"],["QALA",6,4,"h"],["BAĞA",5,7,"v"],["BALA",8,4,"h"],["ALMA",5,1,"h"],["AĞA",6,5,"v"],["QAL",7,0,"h"],["BAĞ",1,6,"v"],["MAL",0,3,"v"]],"b":["ALA","BAL","QAB"],"h":9,"x":8},{"l":"BIAARLZQ","w":[["BAZARLIQ",3,0,"h"],["QAZLAR",3,7,"v"],["QIZLAR",8,2,"h"],["BALIQ",3,0,"v"],["BAZAR",2,3,"v"],["QIZA",0,1,"v"],["RAZI",0,6,"v"],["QAZ",1,5,"h"],["QIZ",1,0,"h"],["ZAL",5,2,"h"]],"b":["ALA","ALIR","ARA","ARI","ARIQ","BAL","BALA","QAB","QAL","QALA","QALIR","QAR","QARA","QARI","QARLI","QIL","QIR"],"h":9,"x":8},{"l":"ZNSAROTO","w":[["TOZSORAN",4,0,"h"],["SONRA",4,3,"v"],["ORTA",7,2,"h"],["SONA",3,1,"v"],["OZAN",2,6,"v"],["SAT",6,5,"v"],["TOR",2,5,"h"],["TON",8,5,"h"],["SON",6,7,"v"],["ZOR",0,7,"v"],["SAZ",0,5,"h"]],"b":["NAR","ONA","TAR"],"h":9,"x":8},{"l":"ƏƏLAKRTB","w":[["TƏLƏBKAR",1,4,"v"],["TƏKƏR",8,0,"h"],["BƏRK",6,1,"h"],["BƏRƏ",2,1,"h"],["TƏRK",5,2,"v"],["KƏTƏ",4,3,"h"],["BƏLA",3,6,"v"],["ALƏT",0,2,"v"],["KAT",0,1,"h"],["TAB",1,4,"h"]],"b":["ALT","BAL","KAR","KƏL","TAR","TƏK","TƏLƏ","ƏLƏ","ƏLƏK"],"h":9,"x":7},{"l":"ƏSLƏXKİT","w":[["XƏSTƏLİK",2,0,"h"],["TƏLƏSİK",0,5,"v"],["İSTƏK",0,3,"h"],["XƏSTƏ",1,1,"v"],["KİLSƏ",2,7,"v"],["KƏTƏ",5,0,"h"],["TİKƏ",2,3,"v"],["TƏLƏ",5,2,"v"],["TƏK",8,1,"h"],["KƏS",4,3,"h"]],"b":["KƏL","SİL","İLK","İLƏ","İSƏ","ƏLƏ","ƏLƏK"],"h":9,"x":8},{"l":"ÜİƏNHDMS","w":[["MÜHƏNDİS",0,5,"v"],["HƏMİN",4,1,"h"],["SÜNİ",6,2,"h"],["SİNƏ",1,2,"v"],["ÜMİD",2,0,"h"],["SÜD",1,0,"v"],["SİM",0,3,"h"],["HİS",2,5,"h"],["DƏN",5,5,"h"],["MİS",0,7,"v"],["SƏN",7,5,"h"]],"b":["DƏM","HƏM","MİN","MƏN","NƏM","İSƏ","ƏMİ"],"h":8,"x":8},{"l":"ARMANİDN","w":[["MANDARİN",0,5,"v"],["NADİR",3,3,"h"],["İDMAN",0,3,"h"],["AMAN",7,2,"h"],["DANA",4,2,"v"],["İMAN",0,3,"v"],["ADAM",5,0,"h"],["İNAM",1,0,"h"],["DAM",4,0,"v"],["MİN",0,0,"v"]],"b":["ADA","ANA","ARA","DAR","NAR"],"h":8,"x":8},{"l":"MANQARYA","w":[["YARANMAQ",2,0,"h"],["YARMAQ",2,0,"v"],["QAYNAR",7,0,"h"],["YANMAQ",1,6,"v"],["YANAQ",5,3,"h"],["YARMA",0,2,"v"],["AYRAN",0,1,"h"],["AYNA",0,4,"v"]],"b":["AMAN","ANA","ARA","AYA","AYAQ","MAY","NAR","QAN","QAR","QARA","QAYA","QRAM","YAMAQ","YAN","YAR","YARA"],"h":8,"x":8},{"l":"NQAIAQRL","w":[["QARANLIQ",4,0,"h"],["QARLI",0,6,"v"],["QALIQ",0,0,"v"],["QARIN",0,4,"v"],["QALIN",4,7,"v"],["ALIR",1,2,"v"],["QARI",7,4,"h"],["ALIN",4,1,"v"],["ANA",1,2,"h"],["QAN",6,5,"v"]],"b":["ALA","ARA","ARI","ARIQ","NAL","NAR","QAL","QALA","QALIR","QAR","QARA","QIL","QIR"],"h":9,"x":8},{"l":"PALPARAQ","w":[["PAPAQLAR",4,0,"h"],["PARLAQ",0,1,"v"],["PAPAQ",0,1,"h"],["PARA",2,7,"v"],["QARA",3,3,"v"],["ARPA",6,3,"h"],["ALA",0,4,"v"],["LAP",4,5,"v"],["ARA",2,0,"h"]],"b":["QAL","QALA","QAR"],"h":7,"x":8},{"l":"QRAAIBLL","w":[["BALIQLAR",2,0,"h"],["ALBALI",2,6,"v"],["BALIQ",7,3,"h"],["QALIR",1,1,"v"],["ALIR",0,3,"v"],["QARI",0,2,"h"],["ARIQ",5,0,"h"],["BAL",5,5,"h"],["ARI",5,0,"v"],["QIR",0,7,"v"]],"b":["ALA","ARA","BALA","LAL","QAB","QAL","QALA","QAR","QARA","QARLI","QIL"],"h":8,"x":8},{"l":"İHŞRNAƏL","w":[["ŞAHİNLƏR",1,0,"v"],["ƏHALİ",7,0,"h"],["ŞAHİN",4,4,"v"],["ŞAİRƏ",1,0,"h"],["ŞİRƏ",0,2,"v"],["İLAN",5,2,"v"],["NƏŞR",8,4,"h"],["ŞAİR",4,4,"h"],["ŞƏN",0,4,"v"],["ŞAH",0,4,"h"]],"b":["HAL","HƏR","NAL","NAR","İLƏ"],"h":9,"x":8},{"l":"RŞƏƏLLİK","w":[["ŞƏKİLLƏR",4,0,"h"],["ŞƏKİL",0,4,"v"],["LƏLƏK",2,0,"h"],["ƏLLƏR",0,7,"v"],["İLLƏR",4,3,"v"],["ŞƏKƏR",1,1,"v"],["ƏLLİ",6,2,"h"],["ŞİRƏ",0,4,"h"],["İLK",6,5,"v"]],"b":["KƏL","İLƏ","ƏLƏ","ƏLƏK","ƏRİK"],"h":9,"x":8},{"l":"ŞIKYQAEĞ","w":[["QAYĞIKEŞ",0,6,"v"],["QAYĞI",4,2,"h"],["QAYIŞ",2,4,"v"],["YAĞIŞ",6,0,"h"],["AŞIQ",1,2,"v"],["YAŞ",2,0,"h"],["YAĞ",5,1,"v"],["EŞQ",0,4,"h"],["YIĞ",2,0,"v"]],"b":["AYI","AYIQ","QIŞ"],"h":8,"x":7},{"l":"KÖMLTƏÜK","w":[["TÖKÜLMƏK",7,0,"h"],["TÖKMƏK",2,7,"v"],["KÜLƏK",4,3,"h"],["KÖMƏK",0,3,"v"],["ÖLÜM",2,0,"h"],["TÜL",0,1,"v"],["TÜK",0,1,"h"],["KÜL",2,5,"v"],["KÖK",5,2,"v"],["TÖK",5,0,"h"]],"b":["KƏL","TƏK","ÖLKƏ"],"h":8,"x":8},{"l":"NLRADVİA","w":[["DİVANLAR",5,0,"h"],["DİVAR",4,1,"v"],["DİVAN",2,6,"v"],["NADİR",7,0,"h"],["ARVAD",2,2,"h"],["DAVA",0,4,"v"],["İLAN",0,2,"v"],["DANA",0,4,"h"],["DAL",1,0,"h"],["DİL",1,0,"v"]],"b":["ADA","ALA","ANA","ARA","DAR","NAL","NAR","VAR"],"h":9,"x":8},{"l":"XYAALRƏL","w":[["XƏYALLAR",7,0,"h"],["XƏYAL",3,4,"v"],["AYLAR",3,7,"v"],["XALA",3,4,"h"],["YAXA",5,0,"v"],["LALƏ",4,1,"h"],["YARA",1,2,"v"],["ARXA",0,5,"v"],["RƏY",1,0,"h"],["AYA",0,3,"h"],["ARX",0,0,"v"]],"b":["ALA","ARA","LAL","XAL","YAL","YAR"],"h":9,"x":8},{"l":"AÇXLRALA","w":[["XALÇALAR",0,0,"v"],["XALÇA",0,0,"h"],["ALÇA",6,0,"h"],["ÇARX",0,3,"v"],["XALA",5,3,"v"],["ARXA",2,2,"h"],["AÇAR",8,1,"h"],["ARX",4,0,"h"],["ÇAL",1,5,"v"],["XAL",5,3,"h"]],"b":["ALA","ARA","LAL"],"h":9,"x":6},{"l":"ABAMAŞQL","w":[["BAŞLAMAQ",2,0,"h"],["ALMAQ",2,4,"v"],["BAŞQA",5,0,"h"],["BALA",1,6,"v"],["ALMA",2,1,"v"],["MAAŞ",4,4,"h"],["QALA",6,4,"h"],["BAL",5,0,"v"],["BAŞ",0,2,"v"],["ŞAM",5,2,"v"],["QAB",0,0,"v"]],"b":["ALA","MAL","QAL"],"h":8,"x":8},{"l":"NARAQAZL","w":[["QAZANLAR",4,0,"h"],["ANALAR",2,1,"v"],["QAZLAR",2,0,"h"],["QAZAN",3,6,"v"],["QARA",6,3,"h"],["ZAL",0,3,"v"],["NAR",0,5,"v"],["QAN",6,3,"v"],["QAZ",0,1,"h"],["ANA",1,5,"h"],["NAL",8,3,"h"],["QAR",0,7,"v"]],"b":["ALA","ARA","QAL","QALA"],"h":9,"x":8},{"l":"İVMƏESLK","w":[["SEVİLMƏK",6,0,"h"],["SEVMƏK",3,5,"v"],["SİLMƏK",8,0,"h"],["VƏKİL",4,7,"v"],["KİLSƏ",3,2,"h"],["ELMİ",0,3,"v"],["SEV",0,2,"h"],["EVƏ",1,6,"v"],["MİS",4,0,"v"],["SEL",1,5,"h"]],"b":["ELƏ","KİM","KİMƏ","KƏL","KƏS","SİL","SİM","İLK","İLƏ","İSƏ","ƏMİ"],"h":9,"x":8},{"l":"MZİGLƏKƏ","w":[["GİZLƏMƏK",5,0,"h"],["İZLƏMƏK",0,6,"v"],["GƏLMƏK",3,2,"h"],["GƏZMƏK",3,2,"v"],["KƏLMƏ",1,4,"v"],["ƏZMƏK",1,0,"h"],["KƏLƏM",8,2,"h"],["MƏZƏ",0,0,"v"],["GƏMİ",5,0,"v"]],"b":["GƏL","GƏZ","KİM","KİMƏ","KƏL","ZİL","İLK","İLƏ","ƏLƏ","ƏLƏK","ƏMİ","ƏMƏK","ƏMƏL"],"h":9,"x":8},{"l":"ARLSÇNİA","w":[["SİÇANLAR",5,0,"h"],["SAÇLAR",1,3,"v"],["ASLAN",2,0,"h"],["ÇİNAR",1,7,"v"],["SİÇAN",4,1,"v"],["ASAN",5,6,"v"],["AÇAR",7,4,"h"],["İLAN",0,0,"v"],["SAÇ",1,5,"h"],["SİL",3,5,"v"]],"b":["ALA","ALÇA","ANA","ARA","NAL","NAR","SAL","ÇAL"],"h":9,"x":8},{"l":"BİARLKTA","w":[["KİTABLAR",0,2,"v"],["KİTAB",0,2,"h"],["ATLAR",6,2,"h"],["TARLA",0,4,"v"],["BALTA",0,6,"v"],["LİTR",3,4,"h"],["BİL",5,0,"h"],["ALT",2,0,"h"],["TAB",5,5,"v"],["BİR",7,0,"h"],["KAT",1,0,"v"]],"b":["ALA","ARA","ATA","BAL","BALA","KAR","TAR","İLK"],"h":8,"x":8},{"l":"LQOAYRUN","w":[["QOYUNLAR",0,5,"v"],["QOYUN",4,1,"h"],["RAYON",2,3,"v"],["QOYUR",4,1,"v"],["ORQAN",8,0,"h"],["OYUN",6,0,"h"],["YOLA",1,4,"h"],["OLUR",2,0,"h"],["ONU",0,2,"v"]],"b":["NAL","NAR","NUR","ONA","ONLAR","ORAQ","OYAN","OYNA","QAL","QAN","QAR","QOL","QOY","QUL","QUR","YAL","YAN","YAR","YOL"],"h":9,"x":8},{"l":"ÇQIMLAAŞ","w":[["ÇALIŞMAQ",7,0,"h"],["AÇILMAQ",2,1,"v"],["ÇALMAQ",2,0,"h"],["AÇMAQ",3,7,"v"],["QAÇIŞ",4,3,"v"],["ALQIŞ",0,5,"v"],["ALÇAQ",5,0,"h"]],"b":["ALA","ALIŞ","ALMA","ALMAQ","ALÇA","AŞIQ","MAAŞ","MAL","QAL","QALA","QAÇ","QIL","QIŞ","ÇAL","ŞAM"],"h":9,"x":8},{"l":"IPLRLADA","w":[["PALIDLAR",1,0,"h"],["PALID",1,0,"v"],["PARA",0,6,"v"],["ARPA",3,3,"h"],["ALDI",3,3,"v"],["ARI",6,1,"h"],["DAR",1,4,"v"],["DAL",5,3,"h"],["LAL",5,5,"v"],["ADA",6,5,"h"],["LAP",5,7,"v"]],"b":["ALA","ALIR","ARA"],"h":8,"x":8},{"l":"ƏLMİHƏKR","w":[["HƏKİMLƏR",1,5,"v"],["ƏRİMƏK",3,0,"h"],["KƏMƏR",8,1,"h"],["HƏLİM",2,0,"v"],["HƏKİM",0,2,"v"],["KƏLƏM",6,3,"h"],["KƏLMƏ",3,7,"v"],["RƏHM",0,0,"h"],["HƏM",1,5,"h"]],"b":["HƏLƏ","HƏR","KİM","KİMƏ","KƏL","İLK","İLƏ","ƏLƏ","ƏLƏK","ƏMİ","ƏMƏK","ƏMƏL","ƏRİK"],"h":9,"x":8},{"l":"MAIQAPLT","w":[["TAPILMAQ",0,6,"v"],["QAPALI",4,2,"h"],["TAPMAQ",2,4,"v"],["ATMAQ",0,2,"v"],["LAMPA",6,0,"h"],["ALTI",1,0,"h"],["ATLI",1,0,"v"],["QAPI",5,1,"v"],["TAP",2,4,"h"],["MAT",0,4,"h"]],"b":["ALA","ALMA","ALMAQ","ALT","ATA","LAP","MAL","QAL","QALA","QAT","QIL","TAM"],"h":9,"x":8},{"l":"RŞLQALAI","w":[["ALQIŞLAR",6,0,"h"],["QIŞLAR",1,7,"v"],["QARLI",2,3,"v"],["ALQIŞ",3,3,"h"],["QARI",5,0,"v"],["AŞIQ",2,0,"h"],["ARIQ",1,4,"h"],["ALIŞ",5,5,"v"],["QIL",6,2,"v"],["QIŞ",0,1,"v"],["QIR",4,1,"h"]],"b":["ALA","ALIR","ARA","ARI","LAL","QAL","QALA","QALIR","QAR","QARA"],"h":9,"x":8},{"l":"NƏƏTSKRA","w":[["SƏNƏTKAR",3,0,"h"],["STƏKAN",3,0,"v"],["SƏNƏT",2,3,"v"],["TƏKƏR",5,2,"h"],["NƏSR",8,0,"h"],["SƏNƏ",0,1,"v"],["TƏRK",0,5,"v"],["ƏSƏR",5,5,"v"],["NƏSƏ",1,4,"h"],["SƏRT",7,4,"h"],["KƏSR",0,7,"v"],["SƏN",0,1,"h"]],"b":["KAR","KAT","KƏS","KƏTƏ","NAR","SAT","TAR","TƏK","ƏSR"],"h":9,"x":8},{"l":"PAOTLAĞR","w":[["PORTAĞAL",0,7,"v"],["PALTAR",2,2,"h"],["AĞLAR",0,4,"v"],["OTLAR",0,1,"h"],["PALTO",2,2,"v"],["TOPLA",6,1,"h"],["ATLAR",4,0,"h"],["ORTA",1,0,"v"],["PARA",5,5,"v"],["ARPA",8,2,"h"]],"b":["ALA","ALT","ARA","ATA","AĞA","LAP","TAP","TAR","TARLA","TOR"],"h":9,"x":8},{"l":"AXTMQUON","w":[["TOXUNMAQ",1,5,"v"],["TOXUMAQ",6,1,"h"],["OXUNMAQ",0,7,"v"],["OXUMAQ",8,0,"h"],["TOXUM",4,3,"v"],["XAN",3,5,"h"]],"b":["ATOM","MAT","ONA","ONU","OTAQ","OXU","QAN","QAT","QUM","TAM","TON","TOXUMA"],"h":9,"x":8},{"l":"ANQORAQL","w":[["QONAQLAR",3,0,"h"],["QONAQ",3,4,"v"],["ONLAR",5,3,"h"],["ORQAN",3,1,"v"],["ORAQ",0,0,"v"],["ALA",3,6,"v"],["QAL",7,4,"h"],["ANA",7,0,"h"],["QOL",1,5,"v"],["NAR",1,7,"v"],["QAN",1,5,"h"],["ONA",0,0,"h"]],"b":["ARA","NAL","QALA","QAR","QARA"],"h":8,"x":8},{"l":"KƏİSRLİN","w":[["SƏRİNLİK",2,0,"h"],["SİRLİ",0,2,"v"],["İLKİN",0,7,"v"],["SƏRİN",2,0,"v"],["SİLİR",0,5,"v"],["NƏSİL",6,0,"h"],["SİNƏ",5,3,"v"],["İNƏK",8,1,"h"],["NƏSR",0,0,"h"]],"b":["KİLSƏ","KƏL","KƏS","KƏSR","SİL","SƏN","İKİ","İLK","İLƏ","İRƏLİ","İSƏ","ƏRİK","ƏSR"],"h":9,"x":8},{"l":"SAİKRƏNL","w":[["SAKİNLƏR",0,2,"v"],["SƏRİN",7,0,"h"],["SAKİN",2,0,"h"],["İNKAR",1,4,"v"],["NƏSİL",0,0,"v"],["KƏSR",3,4,"h"],["SİNƏ",3,6,"v"],["NƏSR",0,0,"h"],["İNƏK",1,4,"h"],["SƏN",6,5,"h"]],"b":["KAR","KİLSƏ","KƏL","KƏS","NAL","NAR","SAL","SİL","İLAN","İLK","İLƏ","İSƏ","ƏRİK","ƏSR"],"h":8,"x":8},{"l":"AINLXYIQ","w":[["YAXINLIQ",0,2,"v"],["YAXIN",0,2,"h"],["QALIN",7,2,"h"],["YANIQ",4,5,"v"],["XALI",0,4,"v"],["XALQ",2,2,"h"],["YAN",5,4,"h"],["XAN",4,0,"h"],["YIX",2,0,"v"],["AYI",6,0,"h"]],"b":["ALIN","AYIQ","NAL","QAL","QAN","QIL","XAL","YAL"],"h":9,"x":7},{"l":"IFLAQLRI","w":[["QIFILLAR",4,0,"h"],["QARLI",0,1,"v"],["QIFIL",0,5,"v"],["QALIR",0,7,"v"],["ARIQ",2,0,"h"],["ALIR",4,6,"v"],["QIL",4,0,"v"],["FAL",2,5,"h"],["QIR",7,4,"h"],["QAR",0,1,"h"],["LAL",6,0,"h"]],"b":["ARI","QAL","QARI"],"h":8,"x":8},{"l":"YLQARAAD","w":[["QAYDALAR",1,2,"v"],["QAYALAR",7,1,"h"],["AYAQLAR",1,7,"v"],["ADALAR",3,4,"v"],["QAYDA",3,0,"h"],["DAYAQ",5,1,"h"],["AYAQ",0,0,"v"],["QAYA",1,2,"h"],["YAD",0,5,"v"]],"b":["ADA","ALA","ARA","AYA","AYLAR","DAL","DAR","QAL","QALA","QAR","QARA","YAL","YAR","YARA"],"h":9,"x":8},{"l":"MKİƏBTƏL","w":[["MƏKTƏBLİ",3,0,"h"],["BİLMƏK",3,5,"v"],["MƏKTƏB",3,0,"v"],["MƏTLƏB",5,2,"h"],["TƏLƏ",7,2,"h"],["ƏMƏK",5,3,"v"],["TİKƏ",0,1,"v"],["ƏMƏL",0,6,"v"],["BİL",1,0,"h"],["KƏL",0,5,"h"]],"b":["KİM","KİMƏ","KƏLMƏ","KƏLƏM","KƏTƏ","TƏK","İLK","İLƏ","ƏLƏ","ƏLƏK","ƏMİ"],"h":9,"x":8},{"l":"ALNRRUAD","w":[["DURNALAR",1,2,"v"],["NURLAR",4,2,"h"],["NARLAR",2,7,"v"],["DURNA",1,2,"h"],["DANA",6,4,"h"],["NUR",8,0,"h"],["DAL",6,4,"v"],["ADA",7,2,"h"],["DUR",3,0,"h"],["DAR",3,0,"v"],["ARA",0,4,"v"]],"b":["ALA","ANA","NAL","NAR"],"h":9,"x":8},{"l":"EMKİƏLRV","w":[["VERİLMƏK",0,2,"v"],["VERMƏK",0,2,"h"],["EVLƏR",4,0,"h"],["VƏKİL",6,1,"h"],["KİMƏ",0,7,"v"],["ELMİ",5,5,"v"],["ƏRİK",2,1,"h"],["EVƏ",3,5,"h"],["VER",3,0,"v"],["KİM",8,4,"h"],["ELƏ",5,5,"h"]],"b":["KƏL","İLK","İLƏ","ƏMİ"],"h":9,"x":8},{"l":"UUVRQLMA","w":[["VURULMAQ",3,0,"h"],["VURMAQ",0,5,"v"],["QUMLAR",2,3,"v"],["VURMA",3,0,"v"],["QURUM",3,7,"v"],["QURU",0,1,"v"],["ULU",1,5,"h"],["VAR",6,2,"h"],["VUR",1,0,"h"],["QUM",7,5,"h"]],"b":["MAL","QAL","QAR","QRAM","QUL","QUR"],"h":8,"x":8}];
+
+const THEMES = [
+  {n:"Qız Qalası",       s:"Bakı · İçərişəhər",     c:["#1c4e80","#4aa3d8","#ffd9a0"], h:["#17405f","#0f2f48"]},
+  {n:"Alov Qüllələri",   s:"Bakı · Xəzər sahili",   c:["#3a1f5e","#c0508c","#ffb36b"], h:["#4a2352","#2c1740"], night:0},
+  {n:"Şuşa",             s:"Qarabağ · Cıdır düzü",  c:["#1d5a4f","#52b788","#f6e7a5"], h:["#1f5d3f","#143d2a"]},
+  {n:"Xınalıq",          s:"Quba · Qafqaz dağları", c:["#243b6b","#7c9cd6","#eef3ff"], h:["#3a4f7a","#26365a"]},
+  {n:"Qobustan",         s:"Qobustan · Qaya təsvirləri", c:["#7a3e1d","#e08a4a","#ffe3a8"], h:["#8a4a22","#5f3015"]},
+  {n:"Şəki Xan Sarayı",  s:"Şəki · Şüşəbəndlər",    c:["#0f2b52","#2c7da0","#f4d58d"], h:["#154059","#0c2c42"], night:1},
+  {n:"Göygöl",           s:"Göygöl · Dağ gölü",     c:["#12503f","#3fae8a","#d9f2c0"], h:["#1a5d46","#10402f"]},
+  {n:"Lənkəran",         s:"Lənkəran · Çay bağları",c:["#245e2c","#8fcf5a","#fff2b3"], h:["#2f6d2e","#1d4a22"]},
+  {n:"Naxçıvan",         s:"Naxçıvan · Duzdağ",     c:["#5b2a2a","#d0745a","#ffe0b8"], h:["#6b3430","#43201f"]},
+  {n:"Qəbələ",           s:"Qəbələ · Meşə və göllər",c:["#1a3f6b","#4b9ccf","#d6f0ff"], h:["#1b4a63","#10324a"]},
+];
+const THEME_SPAN = 7;       // hər 7 səviyyədən bir yeni məkan
+const COST_HINT = 30;       // köməyi qurtaranda sikkə ilə alma qiyməti
+const START_HINTS = 50;     // başlanğıc kömək sayı
+const BONUS_PER_HINT = 5;   // hər 5 bonus sözə +1 kömək
+const STORE_KEY = "soz-carxi-v2";
+const OLD_KEY = "soz-carxi-v1";
+
+/* ---------- vəziyyət ---------- */
+const $ = id => document.getElementById(id);
+function freshState(keep){
+  return Object.assign({ level:0, coins:100, hints:START_HINTS, bonusCount:0, nick:"", revealed:[], found:[], bonusLevel:[], bonusAll:[], sound:true, vib:true }, keep||{});
+}
+let S = freshState();
+let L = null;            // cari səviyyə
+let cellMap = new Map(); // "r,c" -> {ch, el}
+let words = [];          // [{w,r,c,d,cells:[key]}]
+let letters = [];        // [{ch,el,used}]
+let sel = [];
+let active = false, ptr = null;
+let locked = false;
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const o = JSON.parse(raw); if(o && typeof o==="object") Object.assign(S,o);
+    }else{
+      // köhnə versiyadan yalnız sikkə, səs və bonus sözləri köçür (səviyyələr dəyişib)
+      const old = localStorage.getItem(OLD_KEY);
+      if(old){
+        const o = JSON.parse(old);
+        if(o && typeof o==="object"){
+          if(typeof o.coins==="number") S.coins = o.coins;
+          if(typeof o.sound==="boolean") S.sound = o.sound;
+          if(typeof o.vib==="boolean") S.vib = o.vib;
+          if(Array.isArray(o.bonusAll)) S.bonusAll = o.bonusAll.filter(x=>typeof x==="string");
+        }
+      }
+    }
+  }catch(e){}
+  if(!(S.level>=0 && S.level<LEVELS.length)) S.level = 0;
+  if(typeof S.hints!=="number" || S.hints<0) S.hints = START_HINTS;
+  if(typeof S.bonusCount!=="number") S.bonusCount = 0;
+  if(typeof S.nick!=="string") S.nick = "";
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- səs ---------- */
+let AC = null;
+function ac(){
+  if(!S.sound) return null;
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
+  if(AC.state==="suspended") AC.resume();
+  return AC;
+}
+function tone(f,t=0.12,type="sine",vol=0.08,delay=0){
+  const a = ac(); if(!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.value = f;
+  const t0 = a.currentTime + delay;
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol,t0+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+t);
+  o.connect(g); g.connect(a.destination);
+  o.start(t0); o.stop(t0+t+0.02);
+}
+const sfx = {
+  pick(n){ tone(420+n*55,0.1,"triangle",0.07); },
+  ok(){ [523,659,784].forEach((f,i)=>tone(f,0.18,"triangle",0.09,i*0.07)); },
+  bonus(){ [660,880,1175].forEach((f,i)=>tone(f,0.16,"sine",0.08,i*0.06)); },
+  bad(){ tone(180,0.18,"sawtooth",0.05); tone(150,0.2,"sawtooth",0.05,0.09); },
+  dup(){ tone(330,0.1,"square",0.04); },
+  hint(){ tone(880,0.14,"sine",0.07); tone(1320,0.2,"sine",0.06,0.08); },
+  win(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,0.28,"triangle",0.09,i*0.09)); },
+  shuf(){ tone(300,0.08,"triangle",0.05); tone(380,0.08,"triangle",0.05,0.06); }
+};
+function vib(ms){
+  if(!S.vib) return;
+  const n = Array.isArray(ms) ? ms.reduce((a,b)=>a+b,0) : ms;
+  try{
+    if(window.AndroidBridge && AndroidBridge.vibrate){ AndroidBridge.vibrate(Math.min(200,n|0)); }
+    else if(navigator.vibrate){ navigator.vibrate(ms); }
+  }catch(e){}
+}
+
+/* ---------- köməkçilər ---------- */
+let toastT = 0;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("show"),1500);
+}
+function setCoins(n, from){
+  S.coins = n; $("coins").textContent = n; save();
+}
+function fly(text, x, y){
+  const f = document.createElement("div"); f.className="flyer"; f.textContent=text;
+  f.style.left = x+"px"; f.style.top = y+"px"; document.body.appendChild(f);
+  setTimeout(()=>f.remove(),1000);
+}
+function shuffleArr(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ---------- mövzu ---------- */
+function applyTheme(){
+  const th = THEMES[Math.floor(S.level/THEME_SPAN) % THEMES.length];
+  const r = document.documentElement.style;
+  r.setProperty("--sky1",th.c[0]); r.setProperty("--sky2",th.c[1]); r.setProperty("--sky3",th.c[2]);
+  r.setProperty("--hill1",th.h[0]); r.setProperty("--hill2",th.h[1]);
+  document.body.classList.toggle("night", th.night===0 || th.night===1);
+  $("place").textContent = th.n + " — " + th.s.split("·").pop().trim();
+}
+(function stars(){
+  const box = $("stars");
+  for(let i=0;i<28;i++){
+    const s = document.createElement("div"); s.className="star";
+    s.style.left = Math.random()*100+"%"; s.style.top = Math.random()*45+"%";
+    s.style.animationDelay = (Math.random()*3)+"s"; box.appendChild(s);
+  }
+})();
+
+/* ---------- səviyyənin qurulması ---------- */
+function startLevel(){
+  L = LEVELS[S.level];
+  applyTheme();
+  $("lvl").textContent = "Səviyyə " + (S.level+1);
+  $("coins").textContent = S.coins;
+  $("bonusN").textContent = S.bonusAll.length;
+  updateHint();
+  words = L.w.map(([w,r,c,d])=>{
+    const cells=[]; for(let i=0;i<w.length;i++) cells.push((d==="h"? r : r+i)+","+(d==="h"? c+i : c));
+    return {w,r,c,d,cells};
+  });
+  buildGrid();
+  buildWheel();
+  // əvvəlki irəliləyişi bərpa et
+  const rev = new Set(S.revealed);
+  rev.forEach(k=>{ const c = cellMap.get(k); if(c) c.el.classList.add("on"); });
+  locked = false;
+  clearSel(); setChip(null);
+}
+
+function buildGrid(){
+  const g = $("grid"); g.innerHTML = ""; cellMap.clear();
+  g.style.gridTemplateColumns = `repeat(${L.x}, var(--cs))`;
+  g.style.gridTemplateRows = `repeat(${L.h}, var(--cs))`;
+  words.forEach(wd=>{
+    wd.cells.forEach((k,i)=>{
+      if(cellMap.has(k)) return;
+      const [r,c] = k.split(",").map(Number);
+      const el = document.createElement("div"); el.className="cell";
+      el.style.gridRow = r+1; el.style.gridColumn = c+1;
+      el.innerHTML = '<div class="face back"></div><div class="face front"></div>';
+      el.querySelector(".front").textContent = wd.w[i];
+      g.appendChild(el);
+      cellMap.set(k,{ch:wd.w[i], el});
+    });
+  });
+  layoutGrid();
+}
+function layoutGrid(){
+  if(!L) return;
+  const b = $("board").getBoundingClientRect();
+  const gap = 4, pad = 6;
+  const cs = Math.max(20, Math.floor(Math.min((b.width-pad*2-gap*(L.x-1))/L.x, (b.height-pad*2-gap*(L.h-1))/L.h, 58)));
+  const g = $("grid"); g.style.setProperty("--cs", cs+"px");
+  g.querySelectorAll(".face").forEach(f=> f.style.fontSize = Math.round(cs*0.56)+"px");
+}
+
+/* ---------- çarx ---------- */
+let W = 280, LR = 28, RING = 100;
+function wheelSize(){
+  const vw = Math.min(window.innerWidth, 560) - 28;
+  const vh = window.innerHeight;
+  return Math.max(180, Math.min(300, vw - 6, Math.floor(vh*0.37)));
+}
+function buildWheel(){
+  const w = $("wheel");
+  w.querySelectorAll(".letter").forEach(n=>n.remove());
+  letters = [];
+  const chars = L.l.split("");
+  chars.forEach(ch=>{
+    const el = document.createElement("div"); el.className="letter";
+    el.innerHTML = "<span></span>"; el.firstChild.textContent = ch;
+    w.insertBefore(el, $("btnShuf"));
+    letters.push({ch, el, used:false, x:0, y:0});
+  });
+  layoutWheel(true);
+}
+function layoutWheel(instant){
+  W = wheelSize();
+  const w = $("wheel"); w.style.width = W+"px"; w.style.height = W+"px";
+  $("dock").style.height = W+"px";
+  const n = letters.length;
+  LR = Math.round(W * (n<=4 ? 0.14 : n===5 ? 0.135 : n===6 ? 0.13 : n===7 ? 0.122 : 0.112));
+  RING = W/2 - LR - 14;
+  const sb = $("btnShuf"); const sz = Math.round(W*0.2); sb.style.width = sz+"px"; sb.style.height = sz+"px";
+  letters.forEach((o,i)=>{
+    const a = -Math.PI/2 + i*2*Math.PI/n;
+    o.x = W/2 + Math.cos(a)*RING; o.y = W/2 + Math.sin(a)*RING;
+    const el = o.el;
+    if(instant) el.style.transition = "none";
+    el.style.width = el.style.height = (LR*2)+"px";
+    el.style.fontSize = Math.round(LR*1.12)+"px";
+    el.style.transform = `translate(${o.x-LR}px,${o.y-LR}px)`;
+  });
+  if(instant) requestAnimationFrame(()=>requestAnimationFrame(()=>letters.forEach(o=>o.el.style.transition="")));
+  $("trace").setAttribute("viewBox",`0 0 ${W} ${W}`);
+  $("poly").style.strokeWidth = Math.round(LR*0.38);
+  drawTrace();
+}
+function shuffleWheel(){
+  if(active) return;
+  sfx.shuf();
+  const sb = $("btnShuf"); sb.classList.add("spin"); setTimeout(()=>sb.classList.remove("spin"),260);
+  shuffleArr(letters);
+  layoutWheel(false);
+}
+
+/* ---------- seçim ---------- */
+function setChip(text, cls){
+  const c = $("chip");
+  if(!text){ c.className="chip empty"; c.textContent=""; return; }
+  c.className = "chip"+(cls?" "+cls:""); c.textContent = text;
+}
+function curWord(){ return sel.map(o=>o.ch).join(""); }
+function select(o){
+  o.used = true; o.el.classList.add("sel"); sel.push(o);
+  sfx.pick(sel.length); vib(8);
+  setChip(curWord()); drawTrace();
+}
+function unselectLast(){
+  const o = sel.pop(); if(!o) return;
+  o.used = false; o.el.classList.remove("sel");
+  setChip(sel.length? curWord(): null); drawTrace();
+}
+function clearSel(){
+  sel.forEach(o=>{ o.used=false; o.el.classList.remove("sel"); });
+  sel = []; drawTrace();
+}
+function drawTrace(){
+  const pts = sel.map(o=>o.x.toFixed(1)+","+o.y.toFixed(1));
+  if(active && ptr && sel.length) pts.push(ptr.x.toFixed(1)+","+ptr.y.toFixed(1));
+  $("poly").setAttribute("points", pts.join(" "));
+}
+function relPos(e){
+  const r = $("wheel").getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (W / r.height) };
+}
+function hit(p){
+  let best = null, bd = LR*0.82;
+  for(const o of letters){
+    const d = Math.hypot(o.x-p.x, o.y-p.y);
+    if(d < bd){ bd = d; best = o; }
+  }
+  return best;
+}
+const wheelEl = $("wheel");
+wheelEl.addEventListener("pointerdown", e=>{
+  if(locked) return;
+  if(e.target.closest("#btnShuf")) return;
+  ac();
+  const p = relPos(e); const o = hit(p);
+  if(!o) return;
+  e.preventDefault();
+  try{ wheelEl.setPointerCapture(e.pointerId); }catch(_){}
+  clearSel(); active = true; ptr = p; select(o);
+});
+wheelEl.addEventListener("pointermove", e=>{
+  if(!active) return;
+  const p = relPos(e); ptr = p;
+  const o = hit(p);
+  if(o){
+    if(!o.used) select(o);
+    else if(sel.length>=2 && o===sel[sel.length-2]) unselectLast();
+  }
+  drawTrace();
+});
+function endPtr(){
+  if(!active) return;
+  active = false; ptr = null;
+  const w = curWord(); clearSel(); submit(w);
+}
+wheelEl.addEventListener("pointerup", endPtr);
+wheelEl.addEventListener("pointercancel", endPtr);
+$("btnShuf").addEventListener("click", shuffleWheel);
+
+/* ---------- klaviatura ---------- */
+const FALL = {"i":["İ","I"],"ı":["I","İ"],"e":["E","Ə"],"ə":["Ə","E"],"o":["O","Ö"],"ö":["Ö","O"],"u":["U","Ü"],"ü":["Ü","U"],
+              "s":["S","Ş"],"ş":["Ş","S"],"g":["G","Ğ"],"ğ":["Ğ","G"],"c":["C","Ç"],"ç":["Ç","C"]};
+function keyCands(k){
+  if(FALL[k]) return FALL[k];
+  const up = k.toUpperCase();
+  return [up];
+}
+document.addEventListener("keydown", e=>{
+  if(document.querySelector(".overlay.open")){
+    if(e.key==="Enter" && $("ovWin").classList.contains("open")){ e.preventDefault(); $("btnNext").click(); }
+    if(e.key==="Escape") document.querySelectorAll(".overlay.open").forEach(o=>o.classList.remove("open"));
+    return;
+  }
+  if(locked || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.key==="Enter"){ e.preventDefault(); const w=curWord(); clearSel(); submit(w); return; }
+  if(e.key==="Backspace"){ e.preventDefault(); unselectLast(); return; }
+  if(e.key==="Escape"){ clearSel(); setChip(null); return; }
+  if(e.key===" "){ e.preventDefault(); shuffleWheel(); return; }
+  if(e.key.length!==1) return;
+  const k = e.key.toLowerCase();
+  for(const c of keyCands(k)){
+    const o = letters.find(x=>!x.used && x.ch===c);
+    if(o){ ac(); select(o); return; }
+  }
+});
+
+/* ---------- söz yoxlaması ---------- */
+function submit(w){
+  if(locked) return;
+  if(w.length<2){ setChip(null); return; }
+  const t = words.find(x=>x.w===w);
+  if(t){
+    if(isFound(t)){
+      sfx.dup(); setChip(w,"info"); toast("Bu söz artıq tapılıb");
+      t.cells.forEach(k=>{ const c=cellMap.get(k).el; c.classList.remove("pulse"); void c.offsetWidth; c.classList.add("pulse"); });
+      setTimeout(()=>setChip(null),700);
+    }else{
+      setChip(w,"good"); sfx.ok(); vib(25);
+      revealCells(t.cells);
+      setTimeout(()=>setChip(null),600);
+    }
+    return;
+  }
+  if(L.b.includes(w)){
+    if(S.bonusLevel.includes(w)){
+      sfx.dup(); setChip(w,"info"); toast("Bu bonus söz artıq tapılıb");
+    }else{
+      S.bonusLevel.push(w);
+      if(!S.bonusAll.includes(w)) S.bonusAll.push(w);
+      $("bonusN").textContent = S.bonusAll.length;
+      S.bonusCount++;
+      setCoins(S.coins+3);
+      sfx.bonus(); vib(25); setChip(w,"info");
+      const r = $("btnBonus").getBoundingClientRect();
+      if(S.bonusCount % BONUS_PER_HINT === 0){
+        S.hints++; updateHint(); save();
+        toast(BONUS_PER_HINT+" bonus söz tapdın! +1 kömək 💡");
+        const h = $("btnHint").getBoundingClientRect(); fly("+1 💡", h.left+h.width/2-12, h.top-14);
+      }else{
+        toast("Bonus söz! +3 sikkə ("+(S.bonusCount % BONUS_PER_HINT)+"/"+BONUS_PER_HINT+")");
+      }
+      fly("+3", r.left+r.width/2-10, r.top-10);
+    }
+    setTimeout(()=>setChip(null),800);
+    return;
+  }
+  sfx.bad(); vib([30,40,30]); setChip(w,"bad");
+  setTimeout(()=>setChip(null),650);
+}
+function isFound(t){ return t.cells.every(k=>S.revealed.includes(k)); }
+
+function revealCells(keys){
+  let delay = 0;
+  keys.forEach(k=>{
+    if(S.revealed.includes(k)) return;
+    S.revealed.push(k);
+    const c = cellMap.get(k).el;
+    setTimeout(()=>c.classList.add("on"), delay);
+    delay += 90;
+  });
+  S.found = words.filter(isFound).map(x=>x.w);
+  save();
+  checkWin(delay);
+}
+function checkWin(delay){
+  if(words.every(isFound) && !locked){
+    locked = true; clearSel();
+    setTimeout(win, delay + 650);
+  }
+}
+
+/* ---------- ipucu ---------- */
+function updateHint(){
+  const el = $("hintN");
+  if(S.hints > 0){ el.textContent = S.hints; el.classList.remove("coins"); }
+  else{ el.textContent = "🪙 "+COST_HINT; el.classList.add("coins"); }
+}
+$("btnHint").addEventListener("click", ()=>{
+  if(locked) return; ac();
+  const useHint = S.hints > 0;
+  if(!useHint && S.coins < COST_HINT){ toast("Kömək qurtarıb. Bonus söz tap və ya "+COST_HINT+" sikkə yığ"); sfx.bad(); return; }
+  const hidden = [];
+  cellMap.forEach((v,k)=>{ if(!S.revealed.includes(k)) hidden.push(k); });
+  if(!hidden.length) return;
+  // ən az qalan hərfi olan sözdən götür
+  let pool = words.filter(t=>!isFound(t));
+  pool.sort((a,b)=> a.cells.filter(k=>!S.revealed.includes(k)).length - b.cells.filter(k=>!S.revealed.includes(k)).length);
+  const target = pool[Math.floor(Math.random()*Math.min(2,pool.length))];
+  const opts = target.cells.filter(k=>!S.revealed.includes(k));
+  const k = opts[Math.floor(Math.random()*opts.length)];
+  if(useHint){ S.hints--; save(); } else { setCoins(S.coins - COST_HINT); }
+  updateHint();
+  sfx.hint(); vib(20);
+  cellMap.get(k).el.classList.add("hint");
+  revealCells([k]);
+});
+$("btnBonus").addEventListener("click", ()=>{
+  const list = $("bonusWords"); list.innerHTML = "";
+  S.bonusAll.forEach(w=>{ const s=document.createElement("span"); s.textContent=w; list.appendChild(s); });
+  const prog = S.bonusCount % BONUS_PER_HINT;
+  $("bonusText").textContent = (S.bonusAll.length
+    ? "Tapdığın bonus sözlər (hər biri +3 sikkə verir). "
+    : "Hələ bonus söz tapmamısan. Şəbəkədə olmayan, amma çarxdakı hərflərlə düzələn sözləri sına! ")
+    + "Növbəti köməyə qədər: " + prog + "/" + BONUS_PER_HINT + " 💡";
+  $("ovBonus").classList.add("open");
+});
+
+/* ---------- qələbə ---------- */
+function confetti(){
+  const cols = ["#ff8a3d","#ffc247","#37c98b","#4a8ff0","#ef5b9b","#fff"];
+  for(let i=0;i<70;i++){
+    const c = document.createElement("div"); c.className="confetti";
+    c.style.left = Math.random()*100+"vw"; c.style.background = cols[i%cols.length];
+    c.style.setProperty("--dx",(Math.random()*160-80)+"px"); c.style.setProperty("--rot",(Math.random()*900-450)+"deg");
+    c.style.animationDuration = (2+Math.random()*2)+"s"; c.style.animationDelay = (Math.random()*.6)+"s";
+    c.style.borderRadius = Math.random()>.5?"50%":"2px";
+    $("ovWin").insertBefore(c, $("ovWin").firstChild); setTimeout(()=>c.remove(),4800);
+  }
+}
+let lastReward = 0;
+function win(){
+  const base = 20, extra = S.bonusLevel.length*0; // bonuslar artıq ödənilib
+  lastReward = base;
+  setCoins(S.coins + base);
+  const last = S.level >= LEVELS.length-1;
+  const nm = (S.nick||"").trim();
+  $("winTitle").textContent = (last ? "Təbriklər" : "Əla") + (nm ? ", " + nm : "") + (last ? "! 🎉" : "!");
+  $("winText").textContent = last
+    ? "Bütün səviyyələri tamamladın. İstəsən yenidən başlaya bilərsən — sikkələrin qalır."
+    : `Səviyyə ${S.level+1} tamamlandı. Növbəti məkan səni gözləyir.`;
+  const th = THEMES[Math.floor(S.level/THEME_SPAN) % THEMES.length];
+  $("winReward").innerHTML = `<span class="pill"><span class="coin"></span>+${base}</span>` +
+    (S.bonusLevel.length? `<span class="pill">⭐ ${S.bonusLevel.length} bonus</span>` : "") +
+    `<span class="pill">📍 ${th.n}</span>`;
+  $("btnNext").textContent = last ? "Yenidən başla" : "Növbəti səviyyə";
+  sfx.win(); vib([40,60,40,60,80]); confetti();
+  $("ovWin").classList.add("open");
+}
+$("btnNext").addEventListener("click", ()=>{
+  $("ovWin").classList.remove("open");
+  S.level = (S.level+1) % LEVELS.length;
+  S.revealed = []; S.found = []; S.bonusLevel = [];
+  save(); startLevel();
+});
+
+/* ---------- ayarlar ---------- */
+function syncSwitches(){
+  $("swSound").classList.toggle("on", !!S.sound);
+  $("swVib").classList.toggle("on", !!S.vib);
+}
+$("btnSet").addEventListener("click", ()=>{
+  syncSwitches();
+  $("nick").value = S.nick || ""; $("nickMsg").textContent = "";
+  $("ovSet").classList.add("open");
+});
+let nickT = 0;
+function saveNick(){
+  S.nick = $("nick").value.replace(/\s+/g," ").trimStart().slice(0,16);
+  save();
+  $("nickMsg").textContent = S.nick.trim() ? "✓ Yadda saxlanıldı" : "";
+  clearTimeout(nickT); nickT = setTimeout(()=>{ $("nickMsg").textContent = ""; }, 1600);
+}
+$("nick").addEventListener("input", saveNick);
+$("nick").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("nick").blur(); } e.stopPropagation(); });
+$("swSound").addEventListener("click", ()=>{ S.sound=!S.sound; save(); syncSwitches(); if(S.sound){ ac(); sfx.ok(); } });
+$("swVib").addEventListener("click", ()=>{ S.vib=!S.vib; save(); syncSwitches(); if(S.vib) vib(30); });
+$("btnReset").addEventListener("click", ()=>{
+  if(!confirm("Bütün irəliləyiş silinsin?")) return;
+  S = freshState({ sound:S.sound, vib:S.vib, nick:S.nick });
+  save(); $("ovSet").classList.remove("open"); startLevel();
+});
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest(".overlay").classList.remove("open")));
+document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("pointerdown",e=>{ if(e.target===o && o.id!=="ovWin") o.classList.remove("open"); }));
+
+/* ---------- başlanğıc ---------- */
+let rzT = 0;
+function relayout(){ layoutWheel(true); layoutGrid(); }
+window.addEventListener("resize", ()=>{ clearTimeout(rzT); rzT = setTimeout(relayout,60); });
+if(window.ResizeObserver) new ResizeObserver(()=>{ layoutGrid(); }).observe($("board"));
+
+load();
+startLevel();
+// sınaq üçün
+window.__game = { get S(){return S}, get L(){return L}, submit, words:()=>words, LEVELS };
+</script>
+</body>
+</html>

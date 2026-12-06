@@ -1,0 +1,33 @@
+SÖZ ÇARXI — Android (APK) layihəsi
+===================================
+
+Bu qovluqda oyunun (app/src/main/assets/index.html) Android tətbiqi kimi
+qablaşdırılmış layihəsi var. APK-nı özünüz iki yolla qura bilərsiniz.
+
+YOL 1 — Heç nə quraşdırmadan, GitHub ilə (tövsiyə olunur)
+---------------------------------------------------------
+1. github.com-da pulsuz hesab açın və yeni (boş) repozitoriya yaradın.
+2. Bu qovluğun BÜTÜN məzmununu (gizli .github qovluğu da daxil olmaqla)
+   repozitoriyaya yükləyin.
+3. Repozitoriyada "Actions" bölməsinə keçin -> "APK qur" -> "Run workflow".
+4. 3-5 dəqiqə sonra iş bitəndə, işin səhifəsinin aşağısındakı "Artifacts"
+   bölməsindən "Soz-Carxi-APK" faylını yükləyin, zip-i açın -> app-debug.apk.
+
+YOL 2 — Android Studio ilə (kompüterdə)
+---------------------------------------
+1. Android Studio-nu qurun (developer.android.com/studio).
+2. File -> Open -> bu qovluğu seçin, Gradle sinxronizasiyasının bitməsini gözləyin.
+3. Build -> Build Bundle(s) / APK(s) -> Build APK(s).
+4. APK burada olacaq: app/build/outputs/apk/debug/app-debug.apk
+
+Telefona quraşdırma
+-------------------
+APK faylını telefona köçürün, açın və "Naməlum mənbələrdən quraşdırmaya icazə ver"
+sualına razılıq verin. Tətbiq "Söz Çarxı" adı ilə görünəcək.
+
+Qeydlər
+-------
+- Bu "debug" APK-dır, şəxsi istifadə üçündür. Google Play-ə yükləmək üçün imzalı
+  "release" versiyası lazımdır.
+- Oyunun özünü dəyişmək istəsəniz, app/src/main/assets/index.html faylını əvəz edin.
+- İnternet tələb olunmur, hər şey tətbiqin içindədir. İrəliləyiş telefonda saxlanılır.
